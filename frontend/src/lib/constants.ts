@@ -32,7 +32,7 @@ export const DEMO_USERS: Record<DemoUserRole, DemoUserProfile> = {
   },
   participant_b: {
     id: "participant_b",
-    label: "Participant B",
+    label: "Thí sinh B",
     shortLabel: "Thí sinh B",
     roleTitle: "Simulated Participant",
     avatarText: "PB",

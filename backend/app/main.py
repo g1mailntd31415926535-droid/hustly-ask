@@ -129,13 +129,23 @@ def hosted_entry(body, cid, created):
         rounds.append(dict(id=uid(), name="Sự kiện chính", description=body.description[:300],
                            start_date=start, end_date=end, submission_deadline=None))
     url = body.registration_url if (body.registration_url or "").startswith("https://") else None
+    # Status from the dates as of creation, so a past event is never called open.
+    at = stamp(created) if isinstance(created, str) else created
+    if end and stamp(end) < at:
+        status = "Completed"
+    elif start and stamp(start) <= at:
+        status = "Ongoing"
+    elif reg and stamp(reg) < at:
+        status = "Upcoming"
+    else:
+        status = "Open"
     item = dict(
         id=cid,
         name=body.name,
         description=body.description,
         host_name=body.host_name,
         type=body.type,
-        status="Open",
+        status=status,
         location=body.location or None,
         cover_url=None,
         logo_url=None,
@@ -419,6 +429,18 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                 )
         catalog_ = cat(ns)
         named = choose(catalog_, q)
+        asked = q
+        # An unbound conversation whose earlier question named a competition we
+        # did not know yet (e.g. just added by the organizer): a short follow-up
+        # such as "giờ có chưa?" re-asks that question against the new entry.
+        if not cid and not named and history:
+            for prev in reversed(history):
+                found = choose(catalog_, prev)
+                if found:
+                    named = found
+                    if len(q.split()) <= 6:
+                        asked = prev
+                    break
         if cid and named and named != cid:
             w.fail(
                 409,
@@ -429,7 +451,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
         b = w.must(catalog_.get(cid)) if cid else None
         clock = app.state.clock().astimezone(TZ)
         if b:
-            parts = analyze(b, q, last, provider, history=history, now=clock)
+            parts = analyze(b, asked, last, provider, history=history, now=clock)
             if parts[0]["k"].startswith(("other:", "chat:")) and STATUS_Q.search(norm(q)):
                 with d.transaction(store) as c:
                     parts = [status_part(c, ns, u, b.cid)]

@@ -81,3 +81,25 @@ def test_greetings_never_list_competitions_by_substring(app_client):
         "alo" not in r["title"].lower() or "zalo" in r["title"].lower()
         for r in discovery(catalog, "zalo")[2]
     )
+
+
+def test_short_follow_up_reasks_the_question_about_a_just_added_event(x):
+    before = x.chat("DevFest Hà Nội 2026 tổ chức ở đâu?", cid=None)
+    conv = before["conversation_id"]
+    x.req("POST", "/competitions", "organizer", EVENT, ok=201)
+    after = x.chat("Giờ có chưa?", conv=conv, cid=None)
+    assert "vừa thêm" in after["answer"] and "Đà Nẵng" in after["answer"]
+
+
+def test_added_event_status_follows_its_dates(x):
+    past = dict(EVENT, start_date="2026-11-21T08:00", end_date="2026-11-21T17:00")
+    past.pop("registration_deadline", None)
+    made = x.req("POST", "/competitions", "organizer", past, ok=201)
+    assert made["status"] == "Completed"
+
+
+def test_memo_and_video_enough_is_a_submission_files_question():
+    from app.qa import intent
+
+    assert intent("Vòng Build Phase của HACK@HUSTLY nộp memo với video là đủ chưa?") == "format"
+    assert intent("Video tối đa bao lâu?") == "video"

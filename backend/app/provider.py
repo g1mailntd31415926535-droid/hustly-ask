@@ -228,16 +228,18 @@ class Provider:
         used = [i for i in out.get("used") or [] if type(i) is int and 0 <= i < len(passages)]
         return dict(reply=reply.strip(), kind=kind, used=used)
 
-    def explain(self, q, answer, sources, conflict):
-        """Rephrase a validated answer naturally. Every number in `answer` must survive."""
+    def explain(self, q, answer, sources, conflict, ended=None):
+        """Rephrase a validated answer naturally. Every number in `answer` must survive.
+        `ended` names the end date of an event that is already over."""
         if not self.active:
             return None
         out = self.json(
             "Rewrite the validated `answer` as a natural, friendly Vietnamese reply to `question` (max 90 words). "
             "Keep every date, time, number and amount exactly as written. Do not add facts beyond `answer` and `sources`. "
             + ("The sources CONFLICT: state clearly which source says what and that BTC has not confirmed yet. " if conflict else "")
+            + ("The event is already over (`event_ended_on`): speak in the past tense (đã diễn ra / đã tổ chức), never 'sẽ' or 'sắp'. " if ended else "")
             + 'Return {"reply":"..."}.',
-            dict(question=redact(q), answer=answer, sources=sources),
+            dict(question=redact(q), answer=answer, sources=sources, **({"event_ended_on": ended} if ended else {})),
         )
         reply = out.get("reply")
         if not isinstance(reply, str) or not reply.strip():

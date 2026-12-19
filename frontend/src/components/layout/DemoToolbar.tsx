@@ -169,6 +169,34 @@ export function DemoToolbar() {
               )}
               <span className="font-semibold text-zinc-100">{account.display_name}</span>
               <span className="hidden text-zinc-500 sm:inline">{account.email}</span>
+              {account.role !== "organizer" && (
+                // A second simulated participant in the same demo run, to show
+                // two different people joining one verification request.
+                <span
+                  role="radiogroup"
+                  aria-label="Thí sinh mô phỏng"
+                  className="ml-1 inline-flex items-center rounded-full bg-black/30 p-0.5"
+                >
+                  {(["participant_a", "participant_b"] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      role="radio"
+                      aria-checked={demoUser === r}
+                      title={DEMO_USERS[r].description}
+                      onClick={() => void handleSwitchRole(r)}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-semibold transition-colors",
+                        demoUser === r
+                          ? "bg-violet-500/30 text-violet-100"
+                          : "text-zinc-400 hover:text-white"
+                      )}
+                    >
+                      {r === "participant_a" ? "A" : "B"}
+                    </button>
+                  ))}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={async () => {

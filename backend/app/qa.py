@@ -90,7 +90,7 @@ PATTERNS = [
         # Anchored paraphrases of "what must be submitted" (narrow on purpose: edit /
         # penalty / slide / late questions are caught by PRIORITY before this runs).
         "nop (nhung )?(file|tai lieu|thu|cai) (gi|nao)|(bai nop|nop bai|ho so( nop)?|bai thi) (bao )?gom (nhung )?(gi|cai gi)|nop (bai )?bao gom (nhung )?gi|what (do|does|should|must) (i|we|you|our team|my team|each team|teams?) (need to |have to |must )?submit|what (needs|has|have) to be submitted|"
-        "format bai nop|nop file gi|what files|which files|which documents|required files|files? (are |is )?required|gui gi|gui nhung gi|nop tai lieu|what do i need to submit|pitch deck|slides?|nop (bai )?(gom |nhung |cai )?gi|ho so.*(gom|can|nop)|can chuan bi.*(nop|gi)|tai lieu can nop|yeu cau (nop|bai)|deliverables|what (do i |to |should i )?submit|submission (requirements|format)|bao nhieu file",
+        "format bai nop|nop file gi|what files|which files|which documents|required files|files? (are |is )?required|gui gi|gui nhung gi|nop tai lieu|what do i need to submit|pitch deck|slides?|nop (bai )?(gom |nhung |cai )?gi|ho so.*(gom|can|nop)|can chuan bi.*(nop|gi)|tai lieu can nop|yeu cau (nop|bai)|deliverables|what (do i |to |should i )?submit|submission (requirements|format)|bao nhieu file|(founder )?memo (va|voi|\\+|and|cung) (demo )?video.*\\bdu\\b|video (va|voi|\\+|and|cung) (founder )?memo.*\\bdu\\b",
     ),
     ("video", "video|clip"),
     ("memo", "memo|a4"),
@@ -722,7 +722,13 @@ def analyze(b, q, last, provider, history=None, now=None):
                 {"title": r.get("title"), "excerpt": (r.get("excerpt") or "")[:300]}
                 for r in p["refs"][:4]
             ]
-            nice = provider.explain(q, p["ans"], srcs, p["kind"] == "conflict")
+            end = b.item.get("end_date")
+            ended = (
+                stamp(end).strftime("%d/%m/%Y")
+                if end and now and stamp(end) < now
+                else None
+            )
+            nice = provider.explain(q, p["ans"], srcs, p["kind"] == "conflict", ended)
             if nice:
                 p["ans"] = nice
         return [p]
