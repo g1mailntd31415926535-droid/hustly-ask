@@ -7,6 +7,39 @@
 
 export type DemoUserRole = "participant_a" | "participant_b" | "organizer";
 
+/** Demo sign-in (two fixed accounts mapped onto demo roles). */
+export interface DemoAccount {
+  email: string;
+  role: DemoUserRole;
+  display_name: string;
+}
+
+export interface HostedRoundBody {
+  name: string;
+  description?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  submission_deadline?: string | null;
+}
+
+/** Body of POST /competitions (organizer adds an event to this demo session). */
+export interface HostedCompetitionBody {
+  name: string;
+  host_name: string;
+  type: string;
+  description: string;
+  location?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  registration_deadline?: string | null;
+  registration_url?: string | null;
+  min_team_size?: number | null;
+  max_team_size?: number | null;
+  categories?: string[];
+  rounds?: HostedRoundBody[];
+  prizes?: { name: string; description?: string }[];
+}
+
 export interface Competition {
   id: string;
   name: string;
@@ -28,6 +61,9 @@ export interface Competition {
   rounds: Round[];
   prizes: Prize[];
   updates: Update[];
+  /** Set only for events an organizer added in this demo session. */
+  added_at?: string | null;
+  added_by?: string | null;
 }
 
 export interface Round {

@@ -154,6 +154,8 @@ notifications = table(
 audit = table(
     "audit_logs", session(), user(), col("action"), col("entity"), data(), created()
 )
+# Events an organizer added inside one demo session (never written to Hustly itself).
+hosted = table("hosted_events", session(), col("created_by"), data(), created())
 
 
 def add(c, t, **kw):
@@ -316,3 +318,7 @@ def clear(c, sess):
     c.execute(issues.delete().where(issues.c.session_id == sess))
     c.execute(msgs.delete().where(msgs.c.conversation_id.in_(conv_ids)))
     c.execute(conv.delete().where(conv.c.session_id == sess))
+    added = [r["id"] for r in rows(c, hosted, session_id=sess)]
+    c.execute(hosted.delete().where(hosted.c.session_id == sess))
+    if added:
+        c.execute(competitions.delete().where(competitions.c.id.in_(added)))

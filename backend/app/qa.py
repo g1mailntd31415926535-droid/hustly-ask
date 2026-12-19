@@ -74,7 +74,7 @@ PATTERNS = [
     ),
     (
         "time",
-        "timeline|lich (trinh|thi|cac vong)|may vong|bao nhieu vong|cac vong|schedule|rounds|bat dau khi nao|ngay dien ra",
+        "timeline|lich (trinh|thi|cac vong)|may vong|bao nhieu vong|cac vong|schedule|rounds|bat dau khi nao|ngay dien ra|dien ra (khi nao|luc nao|ngay nao|bao gio|vao ngay nao|vao luc nao)|to chuc (khi nao|luc nao|ngay nao|vao ngay nao|bao gio)|(khi nao|ngay nao|bao gio) (dien ra|to chuc)|when is (it|the event)",
     ),
     (
         "due",
@@ -208,6 +208,13 @@ def intent(q, last=None):
     return None
 
 
+GENERIC_NAME_WORDS = {
+    "cuoc", "hackathon", "competition", "challenge", "contest", "festival", "nam",
+    "viet", "vietnam", "hanoi", "ha noi", "2025", "2026", "2027", "award", "awards",
+    "summit", "conference", "workshop", "event", "su kien", "thi", "cup",
+}
+
+
 def choose(catalog, q):
     n = " " + norm(q) + " "
     if re.search(r" hack ?(at )?hustly ", n) and HACK in catalog:
@@ -222,6 +229,19 @@ def choose(catalog, q):
     )
     if names:
         return names[0][1]
+    # Events an organizer just added: a distinctive word of the name is enough
+    # ("devfest gdg" -> "DevFest GDG Hà Nội 2026").
+    words = set(n.split())
+    for b in catalog.values():
+        if not getattr(b, "added_at", None):
+            continue
+        own = [
+            t
+            for t in norm(b.item["name"]).split()
+            if len(t) >= 4 and not t.isdigit() and t not in GENERIC_NAME_WORDS
+        ]
+        if any(t in words for t in own):
+            return b.cid
     for b in catalog.values():
         name = norm(b.item["name"])
         if any(
@@ -242,8 +262,25 @@ def choose(catalog, q):
     return None
 
 
+GREETING = re.compile(
+    r"^(alo+|a lo|al+o|hello+|hi+|hey+|helo|chao( ban| ad| admin| em| anh| chi| hustly( ask)?)?|xin chao|e+|oi|ban oi|ad oi|admin oi)( [a-z]{1,6})?$"
+)
+
+
+def _has_word(text, word):
+    return re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])", text) is not None
+
+
 def discovery(catalog, q):
     n = norm(q)
+    if GREETING.match(n.strip()):
+        return (
+            "answered",
+            "Chào bạn, mình là Hustly Ask. Mình có thể gợi ý cuộc thi phù hợp, giải thích cách đăng ký, "
+            "tìm đồng đội và trả lời câu hỏi về một cuộc thi cụ thể kèm nguồn. Bạn đang quan tâm điều gì?",
+            [],
+            None,
+        )
     terms = [
         t
         for t in [
@@ -276,10 +313,11 @@ def discovery(catalog, q):
             if len(t) > 2
             and t not in ["tim", "kiem", "cuoc", "danh", "sach", "nhung", "xin"]
         ]
+        # Whole words only: "alo" must not match "Zalo" or "Buffalo".
         matches = [
             b
             for b in catalog.values()
-            if words and all(t in b.search_text for t in words)
+            if words and all(_has_word(b.search_text, t) for t in words)
         ]
     refs = [
         dict(
@@ -487,7 +525,7 @@ def _card(b):
 def guide(catalog, q, provider, history=None, page=None):
     """Site-wide assistant when no competition is selected: onboarding + discovery via LLM."""
     base = discovery(catalog, q)
-    if not provider.active:
+    if not provider.active or GREETING.match(norm(q).strip()):
         return base
     words = [t for t in tokens(q) if len(t) > 2]
     scored = sorted(
@@ -559,7 +597,12 @@ QUESTIONY = re.compile(
 
 
 def clauses(q):
-    parts = re.split(r"\?|;|\s+(?:và|va|and|also|ngoài ra|ngoai ra)\s+", q, flags=re.I)
+    # "diễn ra khi nào, ở đâu?" asks two things: split a comma before a question word.
+    parts = re.split(
+        r"\?|;|\s+(?:và|va|and|also|ngoài ra|ngoai ra)\s+|,\s*(?=(?:ở đâu|o dau|khi nào|khi nao|lúc nào|luc nao|bao giờ|bao gio|mấy giờ|may gio|bao nhiêu|bao nhieu|where|when)\b)",
+        q,
+        flags=re.I,
+    )
     return [p.strip() for p in parts if p and p.strip()]
 
 

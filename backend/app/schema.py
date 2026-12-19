@@ -49,6 +49,9 @@ class Competition(BaseModel):
     rounds: list[Round]
     prizes: list[Prize]
     updates: list[Update]
+    # Set only for events an organizer added in this demo session.
+    added_at: AwareDatetime | None = None
+    added_by: str | None = None
 
 
 class Page(BaseModel):
@@ -268,3 +271,46 @@ class Reject(In):
 
 class Failure(BaseModel):
     error: dict[str, str]
+
+
+class LoginIn(In):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class Account(BaseModel):
+    email: str
+    role: Literal["participant_a", "participant_b", "organizer"]
+    display_name: str
+
+
+class RoundIn(In):
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=2000)
+    start_date: str | None = Field(default=None, max_length=40)
+    end_date: str | None = Field(default=None, max_length=40)
+    submission_deadline: str | None = Field(default=None, max_length=40)
+
+
+class PrizeIn(In):
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=600)
+
+
+class HostedIn(In):
+    """An event the organizer adds in Hustly Ask (demo session only)."""
+
+    name: str = Field(min_length=3, max_length=160)
+    host_name: str = Field(min_length=1, max_length=160)
+    type: Literal["Hackathon", "CaseCompetition", "PitchStartup", "ResearchPaper", "DebateMUN", "Workshop", "Conference"]
+    description: str = Field(min_length=10, max_length=4000)
+    location: str | None = Field(default=None, max_length=160)
+    start_date: str | None = Field(default=None, max_length=40)
+    end_date: str | None = Field(default=None, max_length=40)
+    registration_deadline: str | None = Field(default=None, max_length=40)
+    registration_url: str | None = Field(default=None, max_length=400)
+    min_team_size: int | None = Field(default=None, ge=1, le=20)
+    max_team_size: int | None = Field(default=None, ge=1, le=20)
+    categories: list[str] = Field(default_factory=list, max_length=8)
+    rounds: list[RoundIn] = Field(default_factory=list, max_length=8)
+    prizes: list[PrizeIn] = Field(default_factory=list, max_length=8)

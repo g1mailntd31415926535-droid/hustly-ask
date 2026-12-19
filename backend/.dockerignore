@@ -5,3 +5,5 @@
 !data/
 !data/public.json
 !data/*_manual.json
+!data/evidence/
+!data/evidence/*.json

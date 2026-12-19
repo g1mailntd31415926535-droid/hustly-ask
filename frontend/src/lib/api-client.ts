@@ -1,4 +1,6 @@
 import type {
+  DemoAccount,
+  HostedCompetitionBody,
   ApiErrorPayload,
   ChatRequestBody,
   ChatResponse,
@@ -300,6 +302,21 @@ export const apiClient = {
       {
         method: "POST",
       },
+      { role: "organizer" }
+    );
+  },
+
+  login(email: string, password: string): Promise<DemoAccount> {
+    return request<DemoAccount>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  createCompetition(body: HostedCompetitionBody): Promise<Competition> {
+    return request<Competition>(
+      "/competitions",
+      { method: "POST", body: JSON.stringify(body) },
       { role: "organizer" }
     );
   },

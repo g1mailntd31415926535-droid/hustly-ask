@@ -23,10 +23,10 @@ export interface DemoUserProfile {
 export const DEMO_USERS: Record<DemoUserRole, DemoUserProfile> = {
   participant_a: {
     id: "participant_a",
-    label: "Participant A",
-    shortLabel: "Thí sinh A",
+    label: "Thí sinh",
+    shortLabel: "Thí sinh",
     roleTitle: "Simulated Participant",
-    avatarText: "PA",
+    avatarText: "TS",
     badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
     description: "Thí sinh tham gia HACK@HUSTLY (tài khoản mô phỏng A)",
   },
@@ -41,7 +41,7 @@ export const DEMO_USERS: Record<DemoUserRole, DemoUserProfile> = {
   },
   organizer: {
     id: "organizer",
-    label: "Organizer",
+    label: "Ban tổ chức",
     shortLabel: "BTC / Organizer",
     roleTitle: "Simulated Organizer",
     avatarText: "BTC",

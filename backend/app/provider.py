@@ -148,6 +148,10 @@ class Provider:
                 # Some OpenAI-compatible gateways reject response_format; retry once without it
                 if r.status_code in (400, 422):
                     r = self._post_openai(prompt, inp, use_response_format=False)
+                # The gateway sometimes fails a request transiently: one short retry.
+                if r.status_code in (400, 408, 500, 502, 503, 504):
+                    time.sleep(0.8)
+                    r = self._post_openai(prompt, inp, use_response_format=False)
                 content = r.raise_for_status().json()["choices"][0]["message"][
                     "content"
                 ]

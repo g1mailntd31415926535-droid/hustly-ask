@@ -9,6 +9,8 @@ import { useSessionStore } from "@/store/session-store";
 import { useAssistantStore } from "@/store/assistant-store";
 import { ToastProvider } from "./ToastProvider";
 import { FloatingAssistant } from "@/components/assistant/FloatingAssistant";
+import { AuthGate } from "@/components/auth/AuthGate";
+import { usePathname } from "next/navigation";
 
 let mswStartPromise: Promise<void> | null = null;
 
@@ -52,6 +54,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
 
   const demoUser = useDemoStore((s) => s.demoUser);
+  const account = useDemoStore((s) => s.account);
+  const pathname = usePathname();
   const [ready, setReady] = useState(!USE_MOCKS);
 
   const sessionId = useSessionStore((s) => s.sessionId);
@@ -125,8 +129,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        {children}
-        <FloatingAssistant />
+        <AuthGate>{children}</AuthGate>
+        {account && pathname !== "/login" && <FloatingAssistant />}
       </ToastProvider>
     </QueryClientProvider>
   );

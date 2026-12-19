@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   FlaskConical,
+  LogOut,
   PlayCircle,
   RotateCcw,
   ShieldCheck,
@@ -34,6 +35,8 @@ export function DemoToolbar() {
   const qc = useQueryClient();
   const demoUser = useDemoStore((s) => s.demoUser);
   const setDemoUser = useDemoStore((s) => s.setDemoUser);
+  const account = useDemoStore((s) => s.account);
+  const signOut = useDemoStore((s) => s.signOut);
   const sessionId = useSessionStore((s) => s.sessionId);
   const setSessionId = useSessionStore((s) => s.setSessionId);
   const forgetSession = useAssistantStore((s) => s.forgetSession);
@@ -67,7 +70,7 @@ export function DemoToolbar() {
       await resetMutation.mutateAsync();
       forgetSession(current);
       qc.removeQueries({ predicate: (q) => q.queryKey[1] === current });
-      setDemoUser("participant_a");
+      if (!account) setDemoUser("participant_a");
       setConfirm(null);
       pushToast({
         tone: "success",
@@ -100,7 +103,7 @@ export function DemoToolbar() {
       forgetSession(previous);
       setSessionId(session_id);
       qc.removeQueries({ predicate: (q) => q.queryKey[1] === previous });
-      setDemoUser("participant_a");
+      if (!account) setDemoUser("participant_a");
       setConfirm(null);
       pushToast({
         tone: "success",
@@ -151,12 +154,35 @@ export function DemoToolbar() {
             </span>
           </span>
           <span className="hidden text-zinc-500 xl:inline">
-            · Vai mô phỏng, không đăng nhập thật
+            · Tài khoản demo, không phải tài khoản Hustly thật
           </span>
         </div>
 
         {/* Right: Role switcher + Reset Demo */}
         <div className="flex flex-wrap items-center gap-2">
+          {mounted && account ? (
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#171a21] p-0.5 pl-2.5 text-[11px]">
+              {account.role === "organizer" ? (
+                <ShieldCheck className="h-3 w-3 text-amber-300" />
+              ) : (
+                <User className="h-3 w-3 text-blue-300" />
+              )}
+              <span className="font-semibold text-zinc-100">{account.display_name}</span>
+              <span className="hidden text-zinc-500 sm:inline">{account.email}</span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await qc.cancelQueries();
+                  signOut();
+                  router.replace("/login");
+                }}
+                className="ml-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium text-zinc-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+              >
+                <LogOut className="h-3 w-3" />
+                Đăng xuất
+              </button>
+            </div>
+          ) : (
           <div
             role="radiogroup"
             aria-label="Chuyển đổi tài khoản demo"
@@ -195,6 +221,7 @@ export function DemoToolbar() {
               );
             })}
           </div>
+          )}
 
           <button
             type="button"

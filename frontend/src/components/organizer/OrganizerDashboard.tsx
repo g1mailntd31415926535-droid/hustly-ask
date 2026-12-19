@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  BellRing,
+  CalendarPlus,
   Inbox,
+  X,
   Search,
   ShieldAlert,
   Sparkles,
@@ -18,6 +22,9 @@ import { CompetitionCard } from "@/components/competitions/CompetitionCard";
 import { cn, normalizeCompetitionForDisplay } from "@/lib/utils";
 import { IssueCard } from "./IssueCard";
 import { IssueDetailPanel } from "./IssueDetailPanel";
+import { HostEventForm } from "./HostEventForm";
+import { useToast } from "@/components/providers/ToastProvider";
+import type { Issue } from "@/types/api";
 
 type DashboardTab = "ai_inbox" | "hosted";
 
@@ -26,7 +33,8 @@ export function OrganizerDashboard() {
   const initialIssueParam = searchParams.get("issue");
 
   const demoUser = useDemoStore((s) => s.demoUser);
-  const setDemoUser = useDemoStore((s) => s.setDemoUser);
+  const { pushToast } = useToast();
+  const [hostOpen, setHostOpen] = useState(false);
 
   const [tab, setTab] = useState<DashboardTab>("ai_inbox");
   // The server cannot see this browser's demo session: render the loading state
@@ -53,7 +61,29 @@ export function OrganizerDashboard() {
   });
 
   // Also fetch unfiltered issues for accurate global KPI counts
-  const { data: allIssues = [] } = useIssues();
+  const { data: allIssues = [], isSuccess: allLoaded } = useIssues();
+
+  // Pop up when a new request (or a new reporter on one) arrives while BTC is here.
+  const seenRef = useRef<Map<string, number> | null>(null);
+  const [alertIssue, setAlertIssue] = useState<{ issue: Issue; joined: boolean } | null>(null);
+  useEffect(() => {
+    if (!mounted || demoUser !== "organizer" || !allLoaded) return;
+    const now = new Map(allIssues.map((i) => [i.id, i.unique_user_count] as [string, number]));
+    const seen = seenRef.current;
+    seenRef.current = now;
+    if (!seen) return;
+    const fresh = allIssues.find((i) => !seen.has(i.id));
+    const joined = allIssues.find(
+      (i) => seen.has(i.id) && (i.status === "pending" || i.status === "under_review") && i.unique_user_count > (seen.get(i.id) ?? 0)
+    );
+    if (fresh) setAlertIssue({ issue: fresh, joined: false });
+    else if (joined) setAlertIssue({ issue: joined, joined: true });
+  }, [allIssues, allLoaded, mounted, demoUser]);
+  useEffect(() => {
+    if (!alertIssue) return;
+    const t = window.setTimeout(() => setAlertIssue(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [alertIssue]);
   const { data: compsData } = useCompetitions({ q: "", page: 1, page_size: 250 });
 
   const compNameMap = useMemo(() => {
@@ -116,6 +146,7 @@ export function OrganizerDashboard() {
     const items = (compsData?.items ?? []).map(normalizeCompetitionForDisplay);
     return items.filter(
       (c) =>
+        Boolean(c.added_at) ||
         c.id === HACK_HUSTLY_ID ||
         c.host_name.toLowerCase().includes("hustly")
     );
@@ -192,16 +223,9 @@ export function OrganizerDashboard() {
           <div className="ml-auto flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
             <span>
-              Vai trò thí sinh chỉ xem được các yêu cầu bạn đang theo dõi. Chuyển
-              sang Organizer để quản lý toàn bộ AI Inbox của BTC.
+              Tài khoản thí sinh chỉ xem được các yêu cầu bạn đang theo dõi.
+              Đăng nhập bằng tài khoản BTC để quản lý AI Inbox.
             </span>
-            <button
-              type="button"
-              onClick={() => setDemoUser("organizer")}
-              className="rounded-lg bg-amber-400 px-2.5 py-1 font-bold text-zinc-950 hover:opacity-90"
-            >
-              Chuyển sang Organizer
-            </button>
           </div>
         )}
       </div>
@@ -216,17 +240,34 @@ export function OrganizerDashboard() {
                 {hostedCompetitions.length}
               </span>
             </h2>
-            <Link
-              href={`/competitions/${HACK_HUSTLY_ID}`}
-              className="text-xs font-semibold text-blue-400 hover:text-blue-300"
-            >
-              Mở trang công khai HACK@HUSTLY →
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/competitions/${HACK_HUSTLY_ID}`}
+                className="hidden text-xs font-semibold text-blue-400 hover:text-blue-300 sm:inline"
+              >
+                Mở trang công khai HACK@HUSTLY →
+              </Link>
+              {demoUser === "organizer" && (
+                <button
+                  type="button"
+                  onClick={() => setHostOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-[13px] font-semibold text-zinc-950 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                  Thêm sự kiện
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-3">
             {hostedCompetitions.map((comp) => (
               <div key={comp.id} className="space-y-2">
+                {comp.added_at && (
+                  <p className="text-[12px] font-medium text-emerald-300">
+                    Vừa thêm trong lượt demo này · Hustly Ask đã đọc được thông tin
+                  </p>
+                )}
                 <CompetitionCard competition={comp} />
                 <div className="flex justify-end">
                   <button
@@ -344,51 +385,24 @@ export function OrganizerDashboard() {
               <div className="h-[540px] animate-pulse rounded-2xl border border-border bg-card" />
             </div>
           ) : allIssues.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-              <div className="flex items-center gap-2">
-                <Inbox className="h-5 w-5 text-zinc-400" />
-                <p className="text-base font-bold text-white">
-                  Chưa có yêu cầu đang mở trong lượt demo này
-                </p>
-              </div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Thử nhanh trong 3 bước (chuyển vai ở thanh trên cùng):
+            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-card px-6 py-12 text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.05]">
+                <Inbox className="h-6 w-6 text-zinc-400" />
+              </span>
+              <p className="mt-4 text-base font-semibold text-white">
+                Chưa có yêu cầu nào cần BTC xử lý
               </p>
-              <ol className="mt-4 grid gap-3 text-sm md:grid-cols-3">
-                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    1 · Participant B
-                  </p>
-                  <p className="mt-1 text-zinc-200">
-                    Mở trang HACK@HUSTLY, hỏi “Em phải nộp những gì?” rồi bấm{" "}
-                    <strong>Yêu cầu BTC xác minh</strong>.
-                  </p>
-                </li>
-                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    2 · Participant A
-                  </p>
-                  <p className="mt-1 text-zinc-200">
-                    Hỏi cùng ý bằng cách khác, bấm{" "}
-                    <strong>Thêm câu hỏi của tôi vào nhóm &amp; theo dõi</strong>.
-                  </p>
-                </li>
-                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    3 · Organizer
-                  </p>
-                  <p className="mt-1 text-zinc-200">
-                    Quay lại đây: 1 việc, 2 người. Sửa câu trả lời gợi ý, xem
-                    trước số người nhận rồi duyệt.
-                  </p>
-                </li>
-              </ol>
-              <Link
-                href={`/competitions/${HACK_HUSTLY_ID}`}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#14161a] hover:opacity-90"
-              >
-                Mở trang HACK@HUSTLY
-              </Link>
+              <p className="mt-1.5 max-w-md text-[13px] leading-6 text-zinc-400">
+                Khi thí sinh hỏi và Hustly Ask phát hiện thông tin mâu thuẫn hoặc chưa có nguồn,
+                yêu cầu sẽ hiện ở đây kèm bằng chứng. Trang này tự cập nhật.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-2 text-[12px] text-zinc-500">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                Đang chờ yêu cầu mới
+              </span>
             </div>
           ) : filteredIssues.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-12 text-center">
@@ -432,6 +446,72 @@ export function OrganizerDashboard() {
           )}
         </div>
       )}
+      <HostEventForm
+        open={hostOpen}
+        onClose={() => setHostOpen(false)}
+        onCreated={(c) => {
+          setHostOpen(false);
+          pushToast({
+            tone: "success",
+            title: `Đã thêm ${c.name}`,
+            description: "Hustly Ask trả lời được về sự kiện này ngay trong lượt demo.",
+          });
+        }}
+      />
+
+      <AnimatePresence>
+        {alertIssue && (
+          <motion.div
+            key={alertIssue.issue.id + String(alertIssue.joined)}
+            initial={{ opacity: 0, y: -16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22 }}
+            role="alert"
+            className="fixed right-4 top-[116px] z-[60] w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-amber-400/40 bg-[#1d1a12] p-4 shadow-2xl shadow-black/50"
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
+                <BellRing className="h-4.5 w-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-amber-200">
+                  {alertIssue.joined ? "Thêm người phản ánh" : "Yêu cầu xác minh mới"}
+                </p>
+                <p className="mt-0.5 text-[15px] font-semibold leading-snug text-white">
+                  {alertIssue.issue.title}
+                </p>
+                <p className="mt-1 text-[13px] text-zinc-400">
+                  {(compNameMap[alertIssue.issue.competition_id] ?? "Cuộc thi")} ·{" "}
+                  {alertIssue.issue.unique_user_count} người phản ánh
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("ai_inbox");
+                    setStatusFilter("");
+                    setCompetitionFilter("");
+                    setSearchQuery("");
+                    setSelectedIssueId(alertIssue.issue.id);
+                    setAlertIssue(null);
+                  }}
+                  className="mt-3 rounded-lg bg-amber-400 px-3 py-1.5 text-[13px] font-semibold text-zinc-950 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
+                >
+                  Xem ngay
+                </button>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng thông báo"
+                onClick={() => setAlertIssue(null)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

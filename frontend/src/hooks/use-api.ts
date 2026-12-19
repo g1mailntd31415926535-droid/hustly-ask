@@ -7,6 +7,7 @@ import { useDemoStore } from "@/store/demo-store";
 import { useSessionStore } from "@/store/session-store";
 import type {
   ChatRequestBody,
+  HostedCompetitionBody,
   RejectIssueBody,
   ResolveIssueBody,
 } from "@/types/api";
@@ -27,9 +28,12 @@ export function useCompetitions(params?: {
   page?: number;
   page_size?: number;
 }) {
+  // Session-scoped: an organizer may have added events in this demo session.
+  const sessionId = useSessionStore((s) => s.sessionId);
   return useQuery({
     queryKey: [
       "competitions",
+      sessionId,
       params?.q ?? "",
       params?.page ?? 1,
       params?.page_size ?? 10,
@@ -40,8 +44,9 @@ export function useCompetitions(params?: {
 }
 
 export function useCompetition(competitionId: string | null) {
+  const sessionId = useSessionStore((s) => s.sessionId);
   return useQuery({
-    queryKey: ["competition", competitionId],
+    queryKey: ["competition", sessionId, competitionId],
     queryFn: () => apiClient.getCompetition(competitionId!),
     enabled: Boolean(competitionId),
     staleTime: 30_000,
@@ -226,6 +231,16 @@ export function useMarkNotificationRead() {
 export function useResetDemo() {
   return useMutation({
     mutationFn: () => apiClient.resetDemo(),
+  });
+}
+
+export function useCreateCompetition() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: HostedCompetitionBody) => apiClient.createCompetition(body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["competitions"] });
+    },
   });
 }
 

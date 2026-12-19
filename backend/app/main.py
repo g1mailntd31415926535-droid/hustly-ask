@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -17,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import db as d
 from . import schema as s
 from . import workflow as w
-from .common import TZ, norm, now, redact, uid
+from .common import TZ, norm, now, redact, show, stamp, uid
 from .index import Book, load_evidence, load_overlays
 from .provider import Provider
 from .qa import analyze, choose, guide, main_part, match_open_other_topic, version
@@ -62,6 +63,134 @@ def status_part(c, ns, u, cid):
         scope=None, label="Trạng thái yêu cầu", history=[], basis="none",
     )
 
+# Demo sign-in only: two fixed accounts mapped onto the demo roles. Passwords are
+# stored as salted PBKDF2 hashes; the API still trusts X-Demo-User (prototype).
+ACCOUNTS = {
+    "thisinh@gmail.com": (
+        "participant_a",
+        "Thí sinh",
+        "8f712ce3e687edb256cfacc6ab494135",
+        "a9f465a318f6024d5874344d8bce73e16bdbe89881aa0103c8f303f5918b86d4",
+    ),
+    "btc@gmail.com": (
+        "organizer",
+        "Ban tổ chức",
+        "98bfa2183011d80a5b6b5d253784c0fd",
+        "8b47735db3faa6f50f169e0b6c66b2530aca87f31c518b6de54452131ec8a1cb",
+    ),
+}
+
+
+def check_password(email, password):
+    acc = ACCOUNTS.get(email.strip().lower())
+    if not acc:
+        hashlib.pbkdf2_hmac("sha256", password.encode(), b"0" * 16, 200_000)
+        return None
+    role, name, salt, digest = acc
+    got = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 200_000)
+    return (role, name) if secrets.compare_digest(got.hex(), digest) else None
+
+
+def local_time(v):
+    """'2026-12-21T09:00' from a datetime-local input = Vietnam time."""
+    if not v:
+        return None
+    v = v.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        v += "T00:00"
+    if not re.search(r"(Z|[+-]\d{2}:?\d{2})$", v):
+        v += "+07:00"
+    try:
+        return stamp(v).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    except ValueError:
+        w.fail(422, "invalid_date", "Ngày giờ không hợp lệ: " + v[:40])
+
+
+def hosted_entry(body, cid, created):
+    reg = local_time(body.registration_deadline)
+    rounds = [
+        dict(
+            id=uid(),
+            name=r.name,
+            description=r.description,
+            start_date=local_time(r.start_date),
+            end_date=local_time(r.end_date),
+            submission_deadline=local_time(r.submission_deadline),
+        )
+        for r in body.rounds
+    ]
+    # The form's own dates become rounds too, so the assistant can cite them
+    # ("Đăng ký" is how the index recognises a registration deadline).
+    start, end = local_time(body.start_date), local_time(body.end_date)
+    if reg and not any(re.search(r"(?i)đăng ký|registration", r["name"]) for r in rounds):
+        rounds.insert(0, dict(id=uid(), name="Đăng ký", description="Hạn đăng ký tham gia do Ban tổ chức nhập.",
+                              start_date=None, end_date=reg, submission_deadline=None))
+    if (start or end) and len(rounds) == (1 if reg else 0):
+        rounds.append(dict(id=uid(), name="Sự kiện chính", description=body.description[:300],
+                           start_date=start, end_date=end, submission_deadline=None))
+    url = body.registration_url if (body.registration_url or "").startswith("https://") else None
+    item = dict(
+        id=cid,
+        name=body.name,
+        description=body.description,
+        host_name=body.host_name,
+        type=body.type,
+        status="Open",
+        location=body.location or None,
+        cover_url=None,
+        logo_url=None,
+        start_date=local_time(body.start_date),
+        end_date=local_time(body.end_date),
+        registration_deadline=reg,
+        registration_url=url,
+        min_team_size=body.min_team_size,
+        max_team_size=body.max_team_size,
+        participant_count=0,
+        categories=body.categories,
+        rounds=rounds,
+        prizes=[p.model_dump() for p in body.prizes],
+        updates=[],
+    )
+    return dict(
+        item=item,
+        url=None,
+        participants=[],
+        pool_deadline=None,
+        method="external_form" if url else "hustly",
+        updated=created,
+        terms="",
+        rules={},
+        pages=[],
+    )
+
+
+def refs_of(parts):
+    return [r for p in parts for r in (p.get("refs") or [])]
+
+
+def fresh_note(b, refs, catalog, started):
+    """Say plainly when an answer uses an event the organizer has just added."""
+    if b is not None:
+        new = [b] if getattr(b, "added_at", None) else []
+    else:
+        new = [
+            catalog[r["id"]]
+            for r in refs
+            if r.get("type") == "competition"
+            and getattr(catalog.get(r["id"]), "added_at", None)
+        ]
+    if not new:
+        return None
+    x = new[0]
+    at = show(x.added_at)
+    if started and started < x.added_at:
+        return (
+            "Cập nhật: lúc nãy mình chưa có dữ liệu về %s. Ban tổ chức vừa thêm sự kiện này vào Hustly Ask lúc %s, nên giờ mình trả lời được."
+            % (x.item["name"], at)
+        )
+    return "Thông tin về %s do Ban tổ chức vừa thêm vào Hustly Ask lúc %s." % (x.item["name"], at)
+
+
 BASE = Path(__file__).resolve().parents[1]
 load_dotenv(BASE / ".env")
 
@@ -91,6 +220,28 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
 
     catalog = {}
     provider = Provider()
+    books = {}
+
+    def added(ns):
+        """Books for the events an organizer added in this demo session."""
+        with d.transaction(store) as c:
+            rows = d.rows(c, d.hosted, session_id=ns)
+        out = {}
+        for r in rows:
+            b = books.get(r["id"])
+            if b is None:
+                b = Book(r["payload"])
+                b.added_at = r["created_at"]
+                b.added_by = r["created_by"]
+                b.item = dict(b.item, added_at=r["created_at"], added_by="Ban tổ chức (tài khoản demo)")
+                w.SOURCES.update({k: (b.kinds.get(k), []) for k in b.kinds})
+                books[r["id"]] = b
+            out[b.cid] = b
+        return out
+
+    def cat(ns):
+        extra = added(ns)
+        return {**extra, **catalog} if extra else catalog
     app = FastAPI(
         title="Hustly Ask",
         version="1.0.0",
@@ -184,10 +335,11 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
         q: str = Query("", max_length=200),
         page: int = Query(1, ge=1),
         page_size: int = Query(10, ge=1, le=250),
+        ns: str = Depends(sess),
     ):
         words = norm(q).split()
         found = [
-            b.item for b in catalog.values() if all(a in b.search_text for a in words)
+            b.item for b in cat(ns).values() if all(a in b.search_text for a in words)
         ]
         return dict(
             items=found[(page - 1) * page_size : page * page_size],
@@ -197,8 +349,39 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
         )
 
     @api.get("/competitions/{competition_id}", response_model=s.Competition)
-    def detail(competition_id: str):
-        return w.must(catalog.get(competition_id)).item
+    def detail(competition_id: str, ns: str = Depends(sess)):
+        return w.must(cat(ns).get(competition_id)).item
+
+    @api.post("/auth/login", response_model=s.Account)
+    def login(body: s.LoginIn):
+        found = check_password(body.email, body.password)
+        if not found:
+            w.fail(401, "invalid_credentials", "Email hoặc mật khẩu không đúng.")
+        return {"email": body.email.strip().lower(), "role": found[0], "display_name": found[1]}
+
+    @api.post("/competitions", response_model=s.Competition, status_code=201)
+    def host(body: s.HostedIn, u: str = Depends(who), ns: str = Depends(sess)):
+        """Organizer adds an event. Stored only in this demo session; Hustly is not edited."""
+        w.organizer(u)
+        if ns == d.LEGACY:
+            w.fail(400, "session_required", "Cần một lượt demo (X-Demo-Session).")
+        if (
+            body.min_team_size
+            and body.max_team_size
+            and body.min_team_size > body.max_team_size
+        ):
+            w.fail(422, "invalid_team_size", "Số thành viên tối thiểu lớn hơn tối đa.")
+        cid = uid()
+        created = now()
+        entry = hosted_entry(body, cid, created)
+        s.Competition.model_validate(entry["item"])
+        Book(entry)  # must index cleanly before it is stored
+        header = {k: v for k, v in entry["item"].items() if k not in ("rounds", "prizes", "updates")}
+        with d.transaction(store, True) as c:
+            d.add(c, d.competitions, id=cid, payload=header, version="hosted")
+            d.add(c, d.hosted, id=cid, session_id=ns, created_by=u, payload=entry, created_at=created)
+            d.log(c, u, "event_added", cid, ns, name=body.name)
+        return cat(ns)[cid].item
 
     @api.post("/chat", response_model=s.ChatResponse)
     def chat(body: s.ChatIn, u: str = Depends(who), ns: str = Depends(sess)):
@@ -234,7 +417,8 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                         .all()
                     )
                 )
-        named = choose(catalog, q)
+        catalog_ = cat(ns)
+        named = choose(catalog_, q)
         if cid and named and named != cid:
             w.fail(
                 409,
@@ -242,7 +426,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                 "Câu hỏi nhắc tới cuộc thi khác. Hãy mở hội thoại mới.",
             )
         cid = cid or named
-        b = w.must(catalog.get(cid)) if cid else None
+        b = w.must(catalog_.get(cid)) if cid else None
         clock = app.state.clock().astimezone(TZ)
         if b:
             parts = analyze(b, q, last, provider, history=history, now=clock)
@@ -250,7 +434,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                 with d.transaction(store) as c:
                     parts = [status_part(c, ns, u, b.cid)]
         else:
-            kind, ans, refs, tip = guide(catalog, q, provider, history=history)
+            kind, ans, refs, tip = guide(catalog_, q, provider, history=history)
             parts = [
                 dict(
                     k="discovery", kind=kind, ans=ans, refs=refs, tip=tip, how=None,
@@ -293,11 +477,35 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                     competition_id=cid,
                     updated_at=now(),
                 )["id"]
+            started = None
+            told = False
+            if conv:
+                told = bool(
+                    c.execute(
+                        d.sa.select(d.msgs.c.id).where(
+                            d.msgs.c.conversation_id == conv,
+                            d.msgs.c.role == "assistant",
+                            d.msgs.c.content.like("%vừa thêm%"),
+                        )
+                    ).first()
+                )
+                started = (
+                    c.execute(
+                        d.sa.select(d.sa.func.min(d.msgs.c.created_at)).filter_by(
+                            conversation_id=conv
+                        )
+                    )
+                    .scalars()
+                    .first()
+                )
             parts = w.finalize(c, ns, b, parts, q)
             for p in parts:
                 p["version"] = version(b, p["k"]) if b else ""
             mid = uid()
             result = w.answer(c, ns, b, parts, u, mid, cid, conv)
+            note = None if told else fresh_note(b, refs_of(parts), catalog_, started)
+            if note:
+                result = dict(result, answer=note + "\n\n" + result["answer"])
             k = main_part(parts)["k"]
             for role, text, record in [
                 ("user", q, None),
@@ -330,7 +538,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
     def messages(conversation_id: str, u: str = Depends(who), ns: str = Depends(sess)):
         with d.transaction(store) as c:
             v = w.conversation(c, ns, u, conversation_id)
-            b = catalog.get(v["competition_id"])
+            b = cat(ns).get(v["competition_id"])
             out = []
             for row in sorted(
                 d.rows(c, d.msgs, conversation_id=conversation_id),
@@ -381,7 +589,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
     @api.post("/issues", response_model=s.Issue)
     def report(body: s.Report, u: str = Depends(who), ns: str = Depends(sess)):
         with d.transaction(store, True) as c:
-            return w.report(c, ns, catalog, u, body.message_id)
+            return w.report(c, ns, cat(ns), u, body.message_id)
 
     @api.get("/issues", response_model=list[s.Issue])
     def issues(
@@ -438,7 +646,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
                 w.fail(409, "outdated", "Cần hỏi lại.")
             if d.one(c, d.followers, issue_id=issue_id, user_id=u):
                 return w.view(c, r, u)
-            return w.report(c, ns, catalog, u, found["id"])
+            return w.report(c, ns, cat(ns), u, found["id"])
 
     @api.patch("/issues/{issue_id}/status", response_model=s.Issue)
     def review(issue_id: str, body: s.Review, u: str = Depends(who), ns: str = Depends(sess)):
@@ -457,7 +665,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
             return w.close(
                 c,
                 ns,
-                catalog,
+                cat(ns),
                 u,
                 issue_id,
                 body.official_answer,
@@ -468,7 +676,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
     @api.post("/issues/{issue_id}/reject", response_model=s.Issue)
     def reject(issue_id: str, body: s.Reject, u: str = Depends(who), ns: str = Depends(sess)):
         with d.transaction(store, True) as c:
-            return w.close(c, ns, catalog, u, issue_id, body.reason, [], True)
+            return w.close(c, ns, cat(ns), u, issue_id, body.reason, [], True)
 
     @api.get("/notifications", response_model=list[s.Notification])
     def notices(u: str = Depends(who), ns: str = Depends(sess)):
@@ -492,7 +700,7 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
         "/competitions/{competition_id}/corrections", response_model=list[s.Correction]
     )
     def corrections(competition_id: str, ns: str = Depends(sess)):
-        b = w.must(catalog.get(competition_id))
+        b = w.must(cat(ns).get(competition_id))
         with d.transaction(store) as c:
             return w.corrections(c, ns, b)
 
