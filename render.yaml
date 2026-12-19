@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: hustly-ask-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite:////state/hustly.db
+      # Frontend domain(s), comma separated. Update after Vercel gives the URL.
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_TIMEOUT
+        value: "15"
