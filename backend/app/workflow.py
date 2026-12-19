@@ -1,8 +1,16 @@
+import os
+
 from fastapi import HTTPException
 
 from . import db as d
-from .common import now, redact, sig
-from .qa import TITLES, version
+from .common import HACK, norm, now, redact, show, sig
+from .index import scope_of
+from .qa import TITLES, main_part, merge, version
+
+ORGANIZER_LABEL = "BTC (vai mô phỏng)"
+# Events whose organizer handles Hustly Ask in this demo. Others: never claim "sent".
+CONNECTED = set(filter(None, os.getenv("CONNECTED_COMPETITIONS", HACK).split(",")))
+NO_OPEN = " Chưa có yêu cầu xác minh đang mở cho câu hỏi này."
 
 
 def fail(status, code, msg):
@@ -20,17 +28,22 @@ def organizer(u):
         fail(403, "organizer_only", "Chỉ BTC được thực hiện thao tác này.")
 
 
-def active(cid, topic):
-    return sig([cid, topic])
+def active(sess, cid, topic):
+    # Legacy rows keep their original key so old open/resolved issues stay reachable.
+    if sess == d.LEGACY:
+        return sig([cid, topic])
+    return sig([sess, cid, topic])
 
 
-def live(c, b, k):
-    row = d.one(c, d.issues, active_key=active(b.cid, k))
-    return row if row and row["version"] == version(b, k) else None
+def live(c, sess, b, k):
+    row = d.one(c, d.issues, active_key=active(sess, b.cid, k))
+    if not row or row["session_id"] != sess:
+        return None
+    return row if row["version"] == version(b, k) else None
 
 
-def get_issue(c, u, id):
-    r = must(d.one(c, d.issues, id=id))
+def get_issue(c, sess, u, id):
+    r = must(d.one(c, d.issues, id=id, session_id=sess))
     if u != "organizer" and not d.one(c, d.followers, issue_id=id, user_id=u):
         fail(403, "private", "Chỉ người theo dõi và BTC được mở yêu cầu.")
     return r
@@ -39,6 +52,7 @@ def get_issue(c, u, id):
 def view(c, r, u):
     qs = d.rows(c, d.questions, issue_id=r["id"])
     fs = d.rows(c, d.followers, issue_id=r["id"])
+    scope, label = scope_of(r["topic"])
     return dict(
         id=r["id"],
         competition_id=r["competition_id"],
@@ -49,63 +63,124 @@ def view(c, r, u):
         priority=r["priority"],
         unique_user_count=len({q["user_id"] for q in qs} | {f["user_id"] for f in fs}),
         message_count=len(qs),
+        question_count=len(qs),
         follower_count=len(fs),
+        viewer_has_joined=any(q["user_id"] == u for q in qs),
+        viewer_is_following=any(f["user_id"] == u for f in fs),
         related_questions=[redact(q["question"]) for q in qs]
         if u == "organizer"
         else [],
         sources=r["evidence"],
         suggested_answer=r["suggestion"] if u == "organizer" else None,
         official_answer=r["decision"],
+        scope=r.get("scope") or scope,
+        scope_label=r.get("scope_label") or label,
+        decision_brief=r.get("brief") if u == "organizer" else None,
         created_at=r["created_at"],
         updated_at=r["updated_at"],
         resolved_at=r["resolved_at"],
     )
 
 
-def answer(c, b, k, u, item, mid, cid, conversation_id):
-    kind, ans, refs, tip = item
-    r = live(c, b, k) if b else None
-    if r and r["status"] == "resolved":
-        kind = "verified"
-        ans = r["decision"]
-        tip = None
+def finalize(c, sess, b, parts, q):
+    """A BTC decision is reused only for a part whose scope was set by deterministic
+    rules. A part routed by similarity or by the model to a resolved scope becomes its
+    own question (other:*) so it can be asked separately instead of inheriting it."""
+    if not b:
+        return parts
+    out = []
+    for p in parts:
+        p = dict(p)
+        if p["how"] in ("similar", "model") and not p["k"].startswith(("other:", "chat:")):
+            r = live(c, sess, b, p["k"])
+            if r and r["status"] == "resolved":
+                p["related"] = p["label"]
+                p["k"] = "other:" + sig(norm(q) or q)
+                p["tip"] = (
+                    "BTC đã có kết luận về “" + p["label"] + "”, nhưng chưa chắc trả lời đúng ý bạn. "
+                    "Hãy hỏi rõ hơn hoặc gửi câu hỏi này cho BTC."
+                )
+        out.append(p)
+    return out
+
+
+def _status(c, sess, b, p, u):
+    """Attach the live session state (pending / verified) to one part."""
+    p = dict(p)
+    p["issue"] = None
+    if not b or p["k"].startswith(("chat:", "discovery")):
+        return p
+    r = live(c, sess, b, p["k"])
+    if not r:
+        return p
+    p["issue"] = r
+    if r["status"] == "resolved":
         src = d.one(c, d.official, issue_id=r["id"])
-        refs = [
-            dict(
-                id=src["id"],
-                title="BTC • Xác nhận trong hệ thống thử nghiệm",
-                type="official_answer",
-                page=None,
-                url=None,
-                excerpt=ans,
-                value=ans,
-                updated_at=r["resolved_at"],
-            )
-        ] + [s for s in r["evidence"] if s["id"] in src["source_ids"]]
-    elif r:
-        kind = "pending_verification"
-        if k.split(":")[0] not in ("due", "registration"):
-            tip = "Theo dõi phản hồi chính thức trong mục Thông báo."
-        info = view(c, r, u)
-        following = d.one(c, d.followers, issue_id=r["id"], user_id=u)
-        ans = ans.replace(" Chưa có yêu cầu xác minh đang mở cho câu hỏi này.", "")
-        ans = (
-            ("%s người đang quan tâm. " % info["unique_user_count"])
-            + (
-                "BTC đang kiểm tra."
-                if r["status"] == "under_review"
-                else "Đã chuyển BTC, đang chờ xác nhận."
-            )
-            + (
-                " Bạn đang theo dõi và sẽ nhận thông báo."
-                if following
-                else " Chọn theo dõi để nhận thông báo."
-            )
-            + "\n"
-            + ans
+        p.update(
+            kind="verified",
+            ans=r["decision"],
+            tip=None,
+            basis="btc_verified",
+            history=[],
+            refs=[
+                dict(
+                    id=src["id"],
+                    title="BTC • Xác nhận trong hệ thống thử nghiệm",
+                    type="official_answer",
+                    page=None,
+                    url=None,
+                    excerpt=r["decision"],
+                    value=r["decision"],
+                    updated_at=r["resolved_at"],
+                )
+            ]
+            + [s for s in r["evidence"] if s["id"] in src["source_ids"]],
         )
-    elif kind in ("conflict", "insufficient_information") and cid:
-        ans += " Chưa có yêu cầu xác minh đang mở cho câu hỏi này."
+        return p
+    info = view(c, r, u)
+    following = d.one(c, d.followers, issue_id=r["id"], user_id=u)
+    ans = p["ans"].replace(NO_OPEN, "")
+    p["kind"] = "pending_verification"
+    if p["k"].split(":")[0] not in ("due", "registration"):
+        p["tip"] = "Theo dõi phản hồi chính thức trong mục Thông báo."
+    p["ans"] = (
+        ("%s người đang quan tâm. " % info["unique_user_count"])
+        + (
+            "BTC đang kiểm tra."
+            if r["status"] == "under_review"
+            else "Đã chuyển BTC, đang chờ xác nhận."
+            if b.cid in CONNECTED
+            else "Đã ghi nhận trong bản demo; BTC của sự kiện này chưa kết nối Hustly Ask nên chưa được gửi đi."
+        )
+        + (
+            " Bạn đang theo dõi và sẽ nhận thông báo."
+            if following
+            else " Bạn chưa tham gia nhóm này; chọn theo dõi để thêm câu hỏi của bạn và nhận thông báo."
+        )
+        + "\n"
+        + ans
+    )
+    return p
+
+
+def answer(c, sess, b, parts, u, mid, cid, conversation_id):
+    shown = [_status(c, sess, b, p, u) for p in parts]
+    kind, ans, refs, tip = merge(shown)
+    main = main_part(shown)
+    if kind in ("conflict", "insufficient_information") and cid and not main["issue"]:
+        ans += NO_OPEN
+    verified = [p for p in shown if p["kind"] == "verified"]
+    bases = {p["basis"] for p in shown}
+    basis = (
+        "btc_verified"
+        if kind == "verified"
+        else "official_notice"
+        if "official_notice" in bases
+        else "source"
+        if refs
+        else "none"
+    )
+    history = list({h["note"] + h["label"]: h for p in shown for h in p.get("history", [])}.values())
     return dict(
         message_id=mid,
         conversation_id=conversation_id,
@@ -114,29 +189,109 @@ def answer(c, b, k, u, item, mid, cid, conversation_id):
         answer=ans,
         sources=refs,
         recommended_action=tip,
-        issue=view(c, r, u) if r else None,
+        issue=view(c, main["issue"], u) if main["issue"] else None,
+        basis=basis,
+        scope=main["scope"],
+        scope_label=main["label"] if main["scope"] else None,
+        verified_scope_label=", ".join(p["label"] for p in verified) if kind == "verified" else None,
+        history=[{k: v for k, v in h.items() if k != "field"} for h in history],
+        unanswered_parts=[p["label"] for p in shown if p["kind"] == "insufficient_information"]
+        if len(shown) > 1
+        else [],
+        parts=[
+            dict(scope=p["scope"], scope_label=p["label"], type=p["kind"], answer=p["ans"])
+            for p in shown
+        ],
     )
 
 
-def follow(c, r, u, conversation_id=None):
+def follow(c, sess, r, u, conversation_id=None):
     f = d.one(c, d.followers, issue_id=r["id"], user_id=u)
     if not f:
         d.add(
             c, d.followers, issue_id=r["id"], user_id=u, conversation_id=conversation_id
         )
         d.edit(c, d.issues, r["id"], updated_at=now())
-        d.log(c, u, "follow", r["id"])
+        d.log(c, u, "follow", r["id"], sess)
     elif not f["conversation_id"] and conversation_id:
         d.edit(c, d.followers, f["id"], conversation_id=conversation_id)
 
 
-def conversation(c, u, id):
-    return must(d.one(c, d.conv, id=id, user_id=u))
+def conversation(c, sess, u, id):
+    return must(d.one(c, d.conv, id=id, user_id=u, session_id=sess))
 
 
-def report(c, catalog, u, mid):
+def stored_parts(m):
+    """Raw answer parts saved with an assistant message (older rows: one part)."""
+    rec = m["response"] or {}
+    if rec.get("_parts"):
+        return rec["_parts"]
+    scope, label = scope_of(m["topic"])
+    return [
+        dict(
+            k=m["topic"],
+            kind=rec.get("type", "answered") if rec.get("type") not in ("verified", "pending_verification") else "insufficient_information",
+            ans=(rec.get("answer") or "").replace(NO_OPEN, ""),
+            refs=[s for s in rec.get("sources", []) if s.get("type") != "official_answer"],
+            tip=rec.get("recommended_action"),
+            how="rule",
+            scope=scope,
+            label=label or "Câu hỏi khác",
+            history=rec.get("history", []),
+            basis=rec.get("basis", "source"),
+            version=m["version"],
+        )
+    ]
+
+
+def brief(p, b):
+    label = p["label"]
+    if p["kind"] == "conflict":
+        seen = {}
+        for s in p["refs"]:
+            if s.get("value"):
+                v = s["value"]
+                try:
+                    v = show(v)
+                except ValueError:
+                    pass
+                seen.setdefault(v, []).append(s["title"])
+        pairs = "; ".join("“%s” (%s)" % (v, ", ".join(dict.fromkeys(t))) for v, t in seen.items())
+        return "Các nguồn chưa khớp về %s: %s. BTC cần chốt một kết luận cho đúng phạm vi này." % (
+            label[0].lower() + label[1:],
+            pairs,
+        )
+    if p["kind"] == "insufficient_information":
+        return "Chưa có nguồn nào trả lời: %s. BTC cần trả lời trực tiếp cho phạm vi này." % label
+    return "Thí sinh muốn BTC xác nhận lại: %s." % label
+
+
+def suggest(p):
+    if p["kind"] == "answered":
+        return p["ans"]
+    if p["kind"] == "conflict":
+        if p["k"].startswith("due"):
+            settings = [s for s in p["refs"] if s["type"] == "settings"]
+            if settings:
+                return (
+                    "Mốc đóng cổng theo cấu hình hiện tại là "
+                    + show(settings[0]["value"])
+                    + " (giờ Việt Nam). Vui lòng nộp trước mốc này."
+                )
+        opts = {}
+        for s in p["refs"]:
+            if s.get("value"):
+                opts.setdefault(s["value"], s["title"])
+        return (
+            DRAFT_PREFIX
+            + " | ".join("Theo %s: %s" % (t, v) for v, t in opts.items())
+        )
+    return None
+
+
+def report(c, sess, catalog, u, mid):
     m = must(d.one(c, d.msgs, id=mid, role="assistant"))
-    conv = conversation(c, u, m["conversation_id"])
+    conv = conversation(c, sess, u, m["conversation_id"])
     cid = conv["competition_id"]
     if not cid:
         fail(422, "select_competition", "Cần chọn cuộc thi trước khi hỏi BTC.")
@@ -148,19 +303,19 @@ def report(c, catalog, u, mid):
     v = version(b, k)
     if v != m["version"]:
         fail(409, "outdated", "Nguồn đã thay đổi. Hãy hỏi lại.")
-    r = live(c, b, k)
+    r = live(c, sess, b, k)
     if r and r["status"] == "resolved":
         return view(c, r, u)
     record = m["response"]
     prompt = record["question"]
-    record["answer"] = record["answer"].replace(
-        " Chưa có yêu cầu xác minh đang mở cho câu hỏi này.", ""
-    )
+    p = next((x for x in stored_parts(m) if x["k"] == k), stored_parts(m)[0])
     if not r:
-        prev = d.one(c, d.issues, active_key=active(cid, k))
+        key = active(sess, cid, k)
+        prev = d.one(c, d.issues, active_key=key)
         if prev:
             d.edit(c, d.issues, prev["id"], active_key=None)
         topic = k.split(":")[0]
+        scope, label = scope_of(k, b)
         title = TITLES.get(topic, prompt[:160])
         if ":" in k and topic != "other":
             title += " · " + b.scopes.get(k.split(":", 1)[1], "")
@@ -168,41 +323,34 @@ def report(c, catalog, u, mid):
             "critical"
             if topic in ["due", "registration"]
             else "high"
-            if record["type"] == "conflict"
+            if p["kind"] == "conflict"
             else "medium"
         )
-        suggestion = record["answer"] if record["type"] == "answered" else None
-        if record["type"] == "conflict":
-            candidates = [s for s in record["sources"] if s["type"] == "settings"]
-            if candidates:
-                from .common import show
-
-                suggestion = (
-                    "Mốc đóng cổng theo cấu hình hiện tại là "
-                    + show(candidates[0]["value"])
-                    + " (giờ Việt Nam). Vui lòng nộp trước mốc này."
-                )
         r = d.add(
             c,
             d.issues,
+            session_id=sess,
             competition_id=cid,
             topic=k,
             version=v,
             status="pending",
-            active_key=active(cid, k),
+            active_key=key,
             title=title,
-            summary=record["answer"]
+            summary=p["ans"].replace(NO_OPEN, "")
             if topic != "other"
-            else "Chưa có dữ liệu xác minh. " + prompt[:150],
+            else "Chưa có dữ liệu xác minh. " + redact(prompt)[:150],
             priority=pri,
-            evidence=record["sources"],
-            suggestion=suggestion,
+            evidence=p["refs"],
+            suggestion=suggest(p),
             decision=None,
             created_at=now(),
             updated_at=now(),
             resolved_at=None,
+            scope=scope or "other",
+            scope_label=label or redact(prompt)[:120],
+            brief=brief(dict(p, label=label or "câu hỏi chưa phân loại"), b),
         )
-        d.log(c, u, "created", r["id"])
+        d.log(c, u, "created", r["id"], sess)
     d.add(
         c,
         d.questions,
@@ -212,15 +360,18 @@ def report(c, catalog, u, mid):
         question=redact(prompt),
         created_at=now(),
     )
-    follow(c, r, u, conv["id"])
+    follow(c, sess, r, u, conv["id"])
     d.edit(c, d.issues, r["id"], updated_at=now())
-    d.log(c, u, "question_added", r["id"], message=mid)
+    d.log(c, u, "question_added", r["id"], sess, message=mid)
     return view(c, d.one(c, d.issues, id=r["id"]), u)
 
 
-def close(c, catalog, u, id, decision, source_ids, reject=False):
+DRAFT_PREFIX = "Nháp để BTC chọn một và sửa trước khi duyệt: "
+
+
+def close(c, sess, catalog, u, id, decision, source_ids, reject=False):
     organizer(u)
-    r = get_issue(c, u, id)
+    r = get_issue(c, sess, u, id)
     target = "rejected" if reject else "resolved"
     if r["status"] in ["resolved", "rejected"]:
         if r["status"] == target and r["decision"] == decision:
@@ -231,6 +382,12 @@ def close(c, catalog, u, id, decision, source_ids, reject=False):
         fail(409, "outdated", "Nguồn đã thay đổi. Cần tạo yêu cầu mới.")
     if set(source_ids) - {s["id"] for s in r["evidence"]}:
         fail(422, "invalid_source", "Nguồn không thuộc yêu cầu này.")
+    if not reject and (decision or "").strip().startswith(DRAFT_PREFIX.strip()[:20]):
+        fail(
+            422,
+            "unedited_draft",
+            "Đây vẫn là bản nháp liệt kê các phương án. Hãy chọn một kết luận và sửa trước khi duyệt.",
+        )
     if decision != redact(decision):
         fail(
             422,
@@ -262,6 +419,7 @@ def close(c, catalog, u, id, decision, source_ids, reject=False):
         d.add(
             c,
             d.notifications,
+            session_id=sess,
             issue_id=id,
             user_id=f["user_id"],
             conversation_id=f["conversation_id"],
@@ -273,5 +431,54 @@ def close(c, catalog, u, id, decision, source_ids, reject=False):
         )
         if f["conversation_id"]:
             d.edit(c, d.conv, f["conversation_id"], updated_at=t)
-    d.log(c, u, target, id, source_ids=source_ids)
+    d.log(c, u, target, id, sess, source_ids=source_ids)
     return view(c, d.one(c, d.issues, id=id), u)
+
+
+def corrections(c, sess, b):
+    """Resolved conclusions shown on the competition page, newest first per scope.
+    Contains only the organizer's conclusion: never questions or user names."""
+    rows = sorted(
+        (
+            r
+            for r in d.rows(c, d.issues, session_id=sess, competition_id=b.cid)
+            if r["status"] == "resolved"
+        ),
+        key=lambda r: r["resolved_at"],
+        reverse=True,
+    )
+    groups = {}
+    for r in rows:
+        scope, label = scope_of(r["topic"], b)
+        groups.setdefault(r.get("scope") or scope or r["topic"], []).append((r, label))
+    out = []
+    for scope, items in groups.items():
+        r, label = items[0]
+        rnd = r["topic"].split(":", 1)[1] if ":" in r["topic"] else None
+        src = d.one(c, d.official, issue_id=r["id"])
+        titles = [s["title"] for s in r["evidence"] if src and s["id"] in src["source_ids"]]
+
+        def state(x):
+            ok = x["active_key"] and x["version"] == version(b, x["topic"])
+            return "current" if ok else "needs_recheck"
+
+        out.append(
+            dict(
+                id=r["id"],
+                scope=scope,
+                scope_label=r.get("scope_label") or label or r["title"],
+                round_name=b.scopes.get(rnd) if rnd else None,
+                conclusion=r["decision"],
+                resolved_at=r["resolved_at"],
+                organizer_label=ORGANIZER_LABEL,
+                source_titles=titles or list(dict.fromkeys(s["title"] for s in r["evidence"]))[:4],
+                status=state(r),
+                previous=[
+                    dict(conclusion=x["decision"], resolved_at=x["resolved_at"], status=state(x))
+                    for x, _ in items[1:]
+                ],
+            )
+        )
+    return out
+
+

@@ -87,9 +87,18 @@ export function PublishConfirmModal({
                   <span className="font-extrabold text-amber-300 underline decoration-amber-400/50 underline-offset-2">
                     {issue.follower_count} người
                   </span>{" "}
-                  đang theo dõi vấn đề này.
+                  đang theo dõi vấn đề này. Mỗi người nhận đúng một thông báo.
                 </div>
               </div>
+
+              {issue.scope_label && (
+                <p className="text-xs leading-relaxed text-zinc-400">
+                  Dấu “Đã được BTC xác minh” chỉ áp dụng cho phạm vi{" "}
+                  <strong className="text-zinc-200">{issue.scope_label}</strong>.
+                  Câu hỏi về nội dung khác (ví dụ quyền sửa link, mức trừ điểm)
+                  vẫn cần BTC trả lời riêng.
+                </p>
+              )}
 
               <div>
                 <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
@@ -120,8 +129,9 @@ export function PublishConfirmModal({
               )}
 
               <p className="text-xs text-zinc-400">
-                Sau khi công bố, các câu hỏi tương tự trong tương lai trên
-                Hustly Ask sẽ tự động sử dụng câu trả lời đã xác minh này.
+                Sau khi công bố, câu hỏi sau này trong lượt demo này về đúng
+                phạm vi trên sẽ nhận câu trả lời đã xác minh; kết luận cũng hiện
+                cạnh vòng thi trên trang cuộc thi (không ghi đè mô tả gốc).
               </p>
             </div>
 

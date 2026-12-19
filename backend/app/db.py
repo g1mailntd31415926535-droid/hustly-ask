@@ -49,6 +49,16 @@ def created():
     return col("created_at")
 
 
+LEGACY = "legacy"
+
+
+def session():
+    # Demo session namespace. Rows written before sessions existed stay in "legacy".
+    return sa.Column(
+        "session_id", sa.String, nullable=False, server_default=LEGACY, index=True
+    )
+
+
 competitions = table("competitions", data(), col("version"))
 rounds = table("rounds", event(), data())
 prizes = table("prizes", event(), data())
@@ -65,6 +75,7 @@ facts = table(
 users = table("demo_users", col("role"))
 conv = table(
     "conversations",
+    session(),
     user(),
     ref("competition_id", "competitions", True),
     col("title"),
@@ -82,6 +93,7 @@ msgs = table(
 )
 issues = table(
     "issues",
+    session(),
     event(),
     col("topic"),
     col("version"),
@@ -96,6 +108,9 @@ issues = table(
     created(),
     col("updated_at"),
     col("resolved_at", nullable=True),
+    col("scope", nullable=True),
+    col("scope_label", nullable=True),
+    col("brief", nullable=True),
     sa.UniqueConstraint("active_key"),
 )
 questions = table(
@@ -125,6 +140,7 @@ official = table(
 )
 notifications = table(
     "notifications",
+    session(),
     issue(),
     user(),
     ref("conversation_id", "conversations", True),
@@ -134,7 +150,9 @@ notifications = table(
     created(),
     sa.UniqueConstraint("issue_id", "user_id"),
 )
-audit = table("audit_logs", user(), col("action"), col("entity"), data(), created())
+audit = table(
+    "audit_logs", session(), user(), col("action"), col("entity"), data(), created()
+)
 
 
 def add(c, t, **kw):
@@ -155,8 +173,17 @@ def edit(c, t, id, **kw):
     c.execute(t.update().where(t.c.id == id).values(**kw))
 
 
-def log(c, u, action, entity, **kw):
-    add(c, audit, user_id=u, action=action, entity=entity, payload=kw, created_at=now())
+def log(c, u, action, entity, sess=LEGACY, **kw):
+    add(
+        c,
+        audit,
+        session_id=sess,
+        user_id=u,
+        action=action,
+        entity=entity,
+        payload=kw,
+        created_at=now(),
+    )
 
 
 def engine(url):
@@ -187,8 +214,41 @@ def transaction(e, write=False):
         yield c
 
 
+def migrate(e):
+    """Additive, idempotent upgrade of an existing DB created by an older build:
+    add missing columns (session_id defaults to 'legacy'). Never drops or rewrites data.
+    Undo: restore the DB file backup; old builds ignore the extra columns."""
+    insp = sa.inspect(e)
+    names = set(insp.get_table_names())
+    with e.begin() as c:
+        for t in meta.sorted_tables:
+            if t.name not in names:
+                continue
+            have = {x["name"] for x in insp.get_columns(t.name)}
+            for column in t.columns:
+                if column.name in have:
+                    continue
+                ddl = "ALTER TABLE %s ADD COLUMN %s %s" % (
+                    t.name,
+                    column.name,
+                    column.type.compile(e.dialect),
+                )
+                if column.server_default is not None:
+                    ddl += " NOT NULL DEFAULT '%s'" % column.server_default.arg
+                c.exec_driver_sql(ddl)
+                if column.index:
+                    c.exec_driver_sql(
+                        "CREATE INDEX IF NOT EXISTS ix_%s_%s ON %s (%s)"
+                        % (t.name, column.name, t.name, column.name)
+                    )
+
+
+FACT_COLUMNS = {"topic", "scope", "value", "source_id"}
+
+
 def seed(e, catalog):
     meta.create_all(e)
+    migrate(e)
     with transaction(e, True) as c:
         for u in ["participant_a", "participant_b", "organizer"]:
             if not one(c, users, id=u):
@@ -229,9 +289,29 @@ def seed(e, catalog):
                 )
             for t, content in [(chunks, b.chunks), (facts, b.facts)]:
                 if content:
-                    c.execute(t.insert(), [dict(id=uid(), **obj) for obj in content])
+                    keep = FACT_COLUMNS if t is facts else {"source_id", "text"}
+                    c.execute(
+                        t.insert(),
+                        [
+                            dict(id=uid(), **{k: v for k, v in obj.items() if k in keep})
+                            for obj in content
+                        ],
+                    )
 
 
-def clear(c):
-    for t in (audit, notifications, official, followers, questions, issues, msgs, conv):
-        c.execute(t.delete())
+def clear(c, sess):
+    """Delete demo data of exactly one session. Never touches another session."""
+    issue_ids = sa.select(issues.c.id).where(issues.c.session_id == sess)
+    conv_ids = sa.select(conv.c.id).where(conv.c.session_id == sess)
+    c.execute(audit.delete().where(audit.c.session_id == sess))
+    c.execute(notifications.delete().where(notifications.c.issue_id.in_(issue_ids)))
+    c.execute(notifications.delete().where(notifications.c.session_id == sess))
+    for t in (official, followers, questions):
+        c.execute(t.delete().where(t.c.issue_id.in_(issue_ids)))
+    c.execute(questions.delete().where(questions.c.message_id.in_(
+        sa.select(msgs.c.id).where(msgs.c.conversation_id.in_(conv_ids))
+    )))
+    c.execute(followers.delete().where(followers.c.conversation_id.in_(conv_ids)))
+    c.execute(issues.delete().where(issues.c.session_id == sess))
+    c.execute(msgs.delete().where(msgs.c.conversation_id.in_(conv_ids)))
+    c.execute(conv.delete().where(conv.c.session_id == sess))

@@ -1,9 +1,11 @@
 """Keep facts attached to immutable evidence. Never compare different rounds or fact keys."""
 
 import collections
+import json
 import math
 import re
 from datetime import datetime
+from pathlib import Path
 
 from .common import TZ, norm, show, sig, stamp
 
@@ -39,7 +41,76 @@ TITLES = {
     "ownership": "Quyền sở hữu sản phẩm thuộc về ai?",
     "directions": "Đề bài có những hướng nào?",
     "folder": "Thư mục nộp bài cần đặt tên và chia sẻ thế nào?",
+    "edit": "Có được sửa link hoặc thay file sau khi đã nộp không?",
+    "slides": "Pitch deck được tối đa bao nhiêu slide?",
+    "penalty.slides": "Vượt số slide quy định có bị trừ điểm không?",
+    "penalty.late": "Nộp muộn có bị trừ điểm hoặc chế tài không?",
+    "penalty": "Trường hợp nào bị trừ điểm hoặc chế tài?",
+    "late": "Bài nộp sau hạn có được tiếp nhận không?",
+    "late.exception": "Có được xin ngoại lệ nộp muộn không?",
 }
+
+# Narrow decision scopes. A BTC decision only ever applies to exactly one of these.
+SCOPES = {
+    "due": ("due.submission", "Hạn nộp bài"),
+    "registration": ("due.registration", "Hạn đăng ký"),
+    "late": ("due.late_policy", "Bài nộp sau hạn"),
+    "late.exception": ("due.late_exception", "Xin ngoại lệ nộp muộn"),
+    "format": ("submission.required_files", "Hồ sơ cần nộp"),
+    "method": ("submission.method", "Cách nộp bài"),
+    "folder": ("submission.folder", "Đặt tên và chia sẻ thư mục nộp bài"),
+    "edit": ("submission.edit_after_submit", "Sửa link/thay file sau khi nộp"),
+    "slides": ("pitch.slide_limit", "Số slide của pitch deck"),
+    "penalty.slides": ("penalty.slide_limit", "Trừ điểm khi vượt số slide"),
+    "penalty.late": ("penalty.late", "Trừ điểm/chế tài khi nộp muộn"),
+    "penalty": ("penalty.other", "Trừ điểm/chế tài"),
+    "video": ("video.duration", "Thời lượng video"),
+    "presentation": ("pitch.duration", "Thời gian trình bày Demo Day"),
+    "team": ("team.size", "Số thành viên mỗi đội"),
+    "memo": ("submission.memo", "Yêu cầu Founder Memo"),
+    "prototype": ("submission.prototype", "Yêu cầu prototype"),
+    "repo": ("submission.repo", "Yêu cầu repo"),
+}
+
+
+def scope_of(k, b=None):
+    """(scope id, Vietnamese label) for a stored topic key `topic[:round]`."""
+    topic, _, rnd = (k or "").partition(":")
+    if topic in ("other", "chat", "discovery", ""):
+        return None, None
+    sid, label = SCOPES.get(topic, (topic, (TITLES.get(topic) or topic).rstrip("?")))
+    if rnd and b is not None and rnd in b.scopes:
+        label += " (" + b.scopes[rnd] + ")"
+    return sid, label
+
+
+def load_overlays(folder):
+    """Structured, sourced corrections per competition (data/*_manual.json)."""
+    out = {}
+    for f in sorted(Path(folder).glob("*_manual.json")):
+        o = json.loads(f.read_text(encoding="utf8"))
+        out[o["competition_id"]] = o
+    return out
+
+
+def scrub(text):
+    """Never index shared demo-account credentials or login hints from booklets."""
+    text = re.sub(
+        r"(?is)(?:support\s+)*organizer demo accounts.*?(?=q&a|$)", "[đã lược phần tài khoản demo] ", text
+    )
+    text = re.sub(r"(?is)\+\s*\[số\].*?@(?=\s|$)", "", text)
+    text = re.sub(r"(?i)\b(?:MK|mật khẩu|password|pass)\s*[:：]\s*\S+", "[ẩn]", text)
+    return re.sub(r"(?i)\b\w*hustlytest\w*(?:\[số\])?@?", "[ẩn]", text)
+
+
+def clause(text, pattern, limit=320):
+    """Shortest sentence containing `pattern`, cut before an unrelated time phrase."""
+    for part in re.split(r"(?<=[.!?])\s+|(?<=\s)(?=\d\s+[A-ZĐ])", text):
+        if re.search(pattern, norm(part)):
+            part = re.split(r"(?i)\s+(?:trước|before|lúc)\s+\d{1,2}[:h]\d{2}", part)[0]
+            part = part.strip()
+            return part[:limit] + (" …" if part and not part.endswith((".", "…")) else "")
+    return None
 
 STOPWORDS = set(
     "la gi co duoc toi minh em cho hoi a ah ban nao the se tai sao nhung nay "
@@ -160,8 +231,11 @@ def dates(s, year):
 
 
 class Book:
-    def __init__(self, entry):
+    def __init__(self, entry, overlay=None):
         self.item = e = entry["item"]
+        self.overlay = overlay or {}
+        self.history = collections.defaultdict(list)
+        self.superseded = []
         self.evidence = {}
         self.chunks = []
         self.facts = []
@@ -284,23 +358,66 @@ class Book:
                 identity=u["id"],
             )
             self.parse(u["body"], sid)
+        base_title = self.overlay.get("base_document", {}).get("title")
         for p in entry["pages"]:
             if p.get("superseded"):
                 continue
+            body = scrub(p["text"])
             sid = self.src(
                 "booklet",
-                p.get("title", "Booklet đã cung cấp") + " • tr. " + str(p["page"]),
-                p["text"],
+                p.get("title", base_title or "Booklet đã cung cấp") + " • tr. " + str(p["page"]),
+                body,
                 p["page"],
                 p.get("updated_at"),
             )
-            self.parse(p["text"], sid, p.get("round_id"))
+            self.parse(body, sid, p.get("round_id"))
+        self.apply_overlay()
         self.search = Search(
             [
                 self.evidence[c["source_id"]]["title"] + " " + c["text"]
                 for c in self.chunks
             ]
         )
+
+    def round_id(self, name):
+        if not name:
+            return "event"
+        return next((k for k, v in self.scopes.items() if norm(v) == norm(name)), "event")
+
+    def apply_overlay(self):
+        """Apply explicit document versions: only the listed superseded field values of
+        the older document are dropped (kept as history); everything else stays."""
+        o = self.overlay
+        if not o:
+            return
+        old_title = o.get("base_document", {}).get("title", "")
+        for rule in o.get("superseded", []):
+            pages = set(rule.get("pages", []))
+            for f in list(self.by.get(rule["topic"], [])):
+                ev = self.evidence[f["source_id"]]
+                if (
+                    ev["type"] == "booklet"
+                    and ev["page"] in pages
+                    and ev["title"].startswith(old_title)
+                    and stamp(f["value"]) == stamp(rule["value"])
+                ):
+                    self.by[rule["topic"]].remove(f)
+                    self.facts.remove(f)
+                    self.superseded.append(dict(f, field=rule["field"]))
+        by_id = {}
+        for s in o.get("sources", []):
+            by_id[s["id"]] = self.src(
+                s.get("type", "booklet"),
+                s["title"],
+                o.get("excerpt_prefix", "") + s["summary"],
+                (s.get("pages") or [None])[0],
+                s.get("published"),
+                identity=s["id"],
+            )
+        for f in o.get("facts", []):
+            self.put(f["topic"], f["value"], by_id[f["source"]], self.round_id(f.get("round")))
+        for h in o.get("history", []):
+            self.history[h["topic"]].append({k: v for k, v in h.items() if k != "topic"})
 
     def src(self, typ, title, txt, page=None, updated=None, identity=""):
         sid = sig([self.cid, typ, title, txt, page, identity, updated])
@@ -319,8 +436,10 @@ class Book:
                 self.chunks.append(dict(source_id=sid, text=txt[pos : pos + 540]))
         return sid
 
-    def put(self, key, val, sid, scope="event"):
+    def put(self, key, val, sid, scope="event", excerpt=None):
         f = dict(topic=key, value=str(val), source_id=sid, scope=scope)
+        if excerpt:
+            f["excerpt"] = excerpt
         if f not in self.by[key]:
             self.by[key].append(f)
             self.facts.append(f)
@@ -328,8 +447,8 @@ class Book:
     def parse(self, s, sid, rid=None):
         scope = rid or self.default
 
-        def put(k, v, sc="event"):
-            self.put(k, v, sid, sc)
+        def put(k, v, sc="event", ex=None):
+            self.put(k, v, sid, sc, ex)
 
         # Evaluate short clauses so a registration date cannot become a submission date.
         for part in re.split(
@@ -369,17 +488,37 @@ class Book:
                 scope,
             )
         if "pitch deck" in n and "slide" in n:
+            ex = clause(s, r"pitch deck")
+            limit = re.search(r"(?:toi da|max(?:imum)?|up to) (\d+) slides?", n)
             put(
                 "format",
-                "Pitch deck" + (" (tối đa 10 slide)" if "10 slide" in n else ""),
+                "Pitch deck" + (" (tối đa %s slide)" % limit[1] if limit else ""),
                 scope,
+                ex,
             )
+            if limit:
+                put("slides", "Pitch deck tối đa %s slide" % limit[1], scope, ex)
         if (
             "founder memo" in n
             and "video" in n
             and ("what to submit" in n or "2 file" in n)
         ):
-            put("format", "Founder Memo + video", scope)
+            put(
+                "format",
+                "Founder Memo + video",
+                scope,
+                clause(s, r"\b2 file\b") or clause(s, r"what to submit"),
+            )
+        if re.search(
+            r"sau thoi han (se )?khong duoc tiep nhan|khong (nhan|tiep nhan) bai (nop )?(tre|muon)|late submissions? (will )?not be accepted",
+            n,
+        ):
+            put(
+                "late",
+                "Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+                scope,
+                clause(s, r"\bsau thoi han\b|late submission|\b(tre|muon)\b"),
+            )
         if "google drive" in n and ("thu muc" in n or "folder" in n):
             put(
                 "method",
@@ -438,4 +577,11 @@ class Book:
         return [f for f in fs if not scope or f["scope"] in (scope, "event")]
 
     def refs(self, fs):
-        return [dict(self.evidence[f["source_id"]], value=f["value"]) for f in fs]
+        return [
+            dict(
+                self.evidence[f["source_id"]],
+                value=f["value"],
+                excerpt=f.get("excerpt") or self.evidence[f["source_id"]]["excerpt"],
+            )
+            for f in fs
+        ]

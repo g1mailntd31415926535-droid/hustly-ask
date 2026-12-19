@@ -1,13 +1,24 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { FlaskConical, RotateCcw, ShieldCheck, User, Users } from "lucide-react";
+import {
+  FlaskConical,
+  PlayCircle,
+  RotateCcw,
+  ShieldCheck,
+  User,
+  Users,
+} from "lucide-react";
 import { DEMO_USERS, USE_MOCKS } from "@/lib/constants";
 import { useDemoStore } from "@/store/demo-store";
 import { useAssistantStore } from "@/store/assistant-store";
-import { useResetDemo } from "@/hooks/use-api";
+import { useSessionStore } from "@/store/session-store";
+import { useCreateDemoSession, useResetDemo } from "@/hooks/use-api";
+import { ApiError } from "@/lib/api-client";
+import { isValidDemoSessionId, shortSessionLabel } from "@/lib/demo-session";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { useToast } from "@/components/providers/ToastProvider";
 import type { DemoUserRole } from "@/types/api";
 import { cn } from "@/lib/utils";
@@ -23,21 +34,24 @@ export function DemoToolbar() {
   const qc = useQueryClient();
   const demoUser = useDemoStore((s) => s.demoUser);
   const setDemoUser = useDemoStore((s) => s.setDemoUser);
-  const setActiveConversationId = useAssistantStore(
-    (s) => s.setActiveConversationId
-  );
+  const sessionId = useSessionStore((s) => s.sessionId);
+  const setSessionId = useSessionStore((s) => s.setSessionId);
+  const forgetSession = useAssistantStore((s) => s.forgetSession);
   const resetMutation = useResetDemo();
+  const newSessionMutation = useCreateDemoSession();
   const { pushToast } = useToast();
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const [confirm, setConfirm] = useState<"reset" | "new" | null>(null);
+  const busy = resetMutation.isPending || newSessionMutation.isPending;
 
   const handleSwitchRole = async (role: DemoUserRole) => {
     if (role === demoUser) return;
-    setActiveConversationId(null);
     await qc.cancelQueries();
+    // The assistant store swaps to this role's own conversation (see
+    // AppProviders → switchScope); nothing from the previous role is reused.
     setDemoUser(role);
-    qc.invalidateQueries({ queryKey: ["conversations"] });
-    qc.invalidateQueries({ queryKey: ["conversation-messages"] });
-    qc.invalidateQueries({ queryKey: ["notifications"] });
-    qc.invalidateQueries({ queryKey: ["issues"] });
 
     pushToast({
       tone: "info",
@@ -47,24 +61,62 @@ export function DemoToolbar() {
   };
 
   const handleReset = async () => {
+    const current = sessionId;
     try {
-      setActiveConversationId(null);
       await qc.cancelQueries();
       await resetMutation.mutateAsync();
+      forgetSession(current);
+      qc.removeQueries({ predicate: (q) => q.queryKey[1] === current });
       setDemoUser("participant_a");
-      qc.clear();
+      setConfirm(null);
       pushToast({
         tone: "success",
-        title: "Đã đặt lại dữ liệu Demo",
-        description:
-          "Toàn bộ hội thoại, yêu cầu xác minh và thông báo đã trở về trạng thái ban đầu.",
+        title: "Đã xóa dữ liệu của lượt demo này",
+        description: `Lượt demo ${shortSessionLabel(
+          current
+        )} đã trở về trạng thái ban đầu. Các lượt demo khác không bị ảnh hưởng.`,
       });
       router.refresh();
-    } catch {
+    } catch (err) {
       pushToast({
         tone: "error",
-        title: "Không thể đặt lại dữ liệu",
-        description: "Vui lòng kiểm tra kết nối API và thử lại.",
+        title: "Không thể đặt lại lượt demo",
+        description:
+          err instanceof ApiError
+            ? err.message
+            : "Vui lòng kiểm tra kết nối API và thử lại.",
+      });
+    }
+  };
+
+  const handleNewSession = async () => {
+    const previous = sessionId;
+    try {
+      await qc.cancelQueries();
+      const { session_id } = await newSessionMutation.mutateAsync();
+      if (!isValidDemoSessionId(session_id)) {
+        throw new ApiError(0, "invalid_session", "Máy chủ trả về mã phiên không hợp lệ.");
+      }
+      forgetSession(previous);
+      setSessionId(session_id);
+      qc.removeQueries({ predicate: (q) => q.queryKey[1] === previous });
+      setDemoUser("participant_a");
+      setConfirm(null);
+      pushToast({
+        tone: "success",
+        title: `Đã bắt đầu lượt demo mới (${shortSessionLabel(session_id)})`,
+        description:
+          "Không gian dữ liệu trống cho A, B và Organizer. Lượt trước vẫn được giữ nguyên trên máy chủ.",
+      });
+      router.refresh();
+    } catch (err) {
+      pushToast({
+        tone: "error",
+        title: "Chưa tạo được lượt demo mới",
+        description:
+          err instanceof ApiError
+            ? err.message
+            : "Vui lòng kiểm tra kết nối API và thử lại.",
       });
     }
   };
@@ -89,8 +141,17 @@ export function DemoToolbar() {
               ? "Mock API (MSW · localStorage)"
               : "Live Backend API"}
           </span>
+          <span
+            className="hidden text-zinc-400 sm:inline"
+            title="Mỗi trình duyệt có một lượt demo riêng; dữ liệu của bạn không lẫn với giám khảo khác."
+          >
+            · Lượt demo{" "}
+            <span className="font-mono font-semibold text-zinc-200">
+              {mounted ? shortSessionLabel(sessionId) : "…"}
+            </span>
+          </span>
           <span className="hidden text-zinc-500 xl:inline">
-            · Tài khoản mô phỏng (không thu thập đăng nhập thật)
+            · Vai mô phỏng, không đăng nhập thật
           </span>
         </div>
 
@@ -137,10 +198,20 @@ export function DemoToolbar() {
 
           <button
             type="button"
-            onClick={handleReset}
-            disabled={resetMutation.isPending}
+            onClick={() => setConfirm("new")}
+            disabled={busy}
             className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:opacity-50"
-            title="Đặt lại toàn bộ kịch bản demo về trạng thái ban đầu"
+            title="Tạo một lượt demo mới, trống, chỉ dành cho trình duyệt này"
+          >
+            <PlayCircle className="h-3 w-3" />
+            <span>Lượt demo mới</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirm("reset")}
+            disabled={busy}
+            className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:opacity-50"
+            title="Chỉ xóa dữ liệu của lượt demo này"
           >
             <RotateCcw
               className={cn(
@@ -152,6 +223,45 @@ export function DemoToolbar() {
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirm === "reset"}
+        title="Reset lượt demo này?"
+        tone="danger"
+        confirmLabel="Xóa dữ liệu lượt này"
+        busy={resetMutation.isPending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => void handleReset()}
+      >
+        <p>
+          Chỉ xóa dữ liệu của <strong>lượt demo này</strong> (mã{" "}
+          <span className="font-mono">{shortSessionLabel(sessionId)}</span>):
+          hội thoại của Participant A, B, Organizer, yêu cầu xác minh, kết luận
+          đã duyệt và thông báo.
+        </p>
+        <p className="text-zinc-400">
+          Lượt demo của người khác không bị ảnh hưởng. Tài liệu cuộc thi giữ
+          nguyên.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirm === "new"}
+        title="Bắt đầu lượt demo mới?"
+        confirmLabel="Bắt đầu lượt mới"
+        busy={newSessionMutation.isPending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => void handleNewSession()}
+      >
+        <p>
+          Trình duyệt này sẽ chuyển sang một không gian dữ liệu mới, trống cho
+          cả ba vai A, B và Organizer.
+        </p>
+        <p className="text-zinc-400">
+          Lượt hiện tại ({shortSessionLabel(sessionId)}) không bị xóa, nhưng
+          bạn sẽ không quay lại được từ giao diện.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

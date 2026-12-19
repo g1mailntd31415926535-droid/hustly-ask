@@ -1,4 +1,12 @@
-"""Rebuild the whitelisted public snapshot from the three supplied ZIPs and booklet."""
+"""Rebuild the whitelisted public snapshot from the three supplied ZIPs and booklet.
+
+The booklet is passed explicitly with its version label (no glob / file-order
+dependence, no hard-coded deadline). Later corrections (e.g. Booklet Final) are NOT
+merged here: they live as sourced, structured overlays in data/*_manual.json, which
+supersede only the listed fields and keep the old value as history.
+
+    python ingest.py <zip-folder> --booklet "<path to booklet.pdf>" --booklet-label "Booklet (bản 16/12)"
+"""
 
 import argparse
 import csv
@@ -13,6 +21,7 @@ from urllib.parse import urlsplit
 import fitz
 
 from app.common import HACK, norm, redact, stamp
+from app.index import scrub
 from app.schema import Competition
 
 
@@ -136,16 +145,20 @@ def extract(x):
     )
 
 
-def pages(pdf):
+def pages(pdf, label=None):
+    # scrub(): never keep shared demo-account credentials (booklet p.12) in the snapshot.
     with fitz.open(pdf) as doc:
         return [
-            {"page": p.number + 1, "text": text(p.get_text())}
+            dict(
+                {"page": p.number + 1, "text": scrub(text(p.get_text()))},
+                **({"title": label} if label else {}),
+            )
             for p in doc
             if p.get_text().strip()
         ]
 
 
-def main(root):
+def main(root, booklet=None, label=None):
     ids = {
         r["id"]
         for r in csv.DictReader(
@@ -192,9 +205,8 @@ def main(root):
                 if r["id"] in newer:
                     r.update({k: v for k, v in newer[r["id"]].items() if v is not None})
         e = extract(x)
-        if x["id"] == HACK:
-            e["pages"] = pages(next(root.glob("HACK*Booklet*.pdf")))
-            assert "23:59" in e["pages"][5]["text"]
+        if x["id"] == HACK and booklet:
+            e["pages"] = pages(booklet, label)
         data.append(e)
     Path("data").mkdir(exist_ok=True)
     Path("data/public.json").write_text(
@@ -205,10 +217,15 @@ def main(root):
         len(fresh.keys() & {x["id"] for x in old}),
         "PDF pages:",
         len(data[0]["pages"]),
+        "| booklet:",
+        label or "(none)",
     )
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("folder", type=Path)
-    main(p.parse_args().folder)
+    p.add_argument("--booklet", type=Path, help="exact booklet PDF for HACK@HUSTLY")
+    p.add_argument("--booklet-label", default=None, help='e.g. "Booklet (bản 16/12)"')
+    a = p.parse_args()
+    main(a.folder, a.booklet, a.booklet_label)

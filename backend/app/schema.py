@@ -82,14 +82,46 @@ class Issue(BaseModel):
     priority: Literal["low", "medium", "high", "critical"]
     unique_user_count: int
     message_count: int
+    question_count: int = 0
     follower_count: int
+    viewer_has_joined: bool = False
+    viewer_is_following: bool = False
     related_questions: list[str]
     sources: list[Source]
     suggested_answer: str | None
     official_answer: str | None
+    scope: str | None = None
+    scope_label: str | None = None
+    decision_brief: str | None = None
     created_at: AwareDatetime
     updated_at: AwareDatetime
     resolved_at: AwareDatetime | None
+
+
+Basis = Literal["source", "official_notice", "btc_verified", "none"]
+Kind = Literal[
+    "answered",
+    "conflict",
+    "insufficient_information",
+    "pending_verification",
+    "verified",
+]
+
+
+class History(BaseModel):
+    label: str
+    previous_value: str
+    previous_source: str
+    current_value: str
+    current_source: str
+    note: str
+
+
+class Part(BaseModel):
+    scope: str | None
+    scope_label: str
+    type: Kind
+    answer: str
 
 
 class ChatResponse(BaseModel):
@@ -107,6 +139,36 @@ class ChatResponse(BaseModel):
     sources: list[Source]
     recommended_action: str | None
     issue: Issue | None
+    basis: Basis = "none"
+    scope: str | None = None
+    scope_label: str | None = None
+    verified_scope_label: str | None = None
+    history: list[History] = Field(default_factory=list)
+    unanswered_parts: list[str] = Field(default_factory=list)
+    parts: list[Part] = Field(default_factory=list)
+
+
+class PreviousCorrection(BaseModel):
+    conclusion: str
+    resolved_at: AwareDatetime
+    status: str
+
+
+class Correction(BaseModel):
+    id: str
+    scope: str
+    scope_label: str
+    round_name: str | None
+    conclusion: str
+    resolved_at: AwareDatetime
+    organizer_label: str
+    source_titles: list[str]
+    status: Literal["current", "needs_recheck"]
+    previous: list[PreviousCorrection]
+
+
+class DemoSession(BaseModel):
+    session_id: str
 
 
 class Conversation(BaseModel):

@@ -50,12 +50,15 @@ export const DEMO_USERS: Record<DemoUserRole, DemoUserProfile> = {
   },
 };
 
+/** Handled locally: opens the user's own request status (real API data). */
+export const MY_REQUESTS_PROMPT = "Mình đã gửi câu hỏi chưa?";
+
 export const SUGGESTED_QUESTIONS_HACK = [
+  "Chưa biết code có thi được không?",
+  "Đội 4 người có hợp lệ không?",
+  "Cần nộp những gì?",
   "Hạn nộp bài là khi nào?",
-  "Tôi cần nộp những gì?",
-  "Có bắt buộc phải biết lập trình không?",
-  "Một đội được có bao nhiêu thành viên?",
-  "Tại sao deadline trong booklet và website khác nhau?",
+  MY_REQUESTS_PROMPT,
 ];
 
 export const SUGGESTED_QUESTIONS_GENERAL = [

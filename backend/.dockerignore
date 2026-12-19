@@ -4,3 +4,4 @@
 !app/*.py
 !data/
 !data/public.json
+!data/*_manual.json

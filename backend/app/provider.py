@@ -241,6 +241,15 @@ class Provider:
         need = set(re.findall(r"\d+", answer))
         if not need <= set(re.findall(r"\d+", reply)):
             return None
+        # The model may only rephrase: no new clock times, and never a verification
+        # claim that the deterministic answer does not already make.
+        if not set(re.findall(r"\d{1,2}[:h]\d{2}", reply)) <= set(
+            re.findall(r"\d{1,2}[:h]\d{2}", answer)
+        ):
+            return None
+        claim = r"(?i)x[áa]c minh|x[áa]c nh[ậa]n ch[íi]nh th[ứu]c|verified|btc đã (?:x[áa]c|ch[ốo]t|duy[ệe]t|tr[ảa] l[ờo]i)"
+        if re.search(claim, reply) and not re.search(claim, answer):
+            return None
         return reply.strip()
 
     def same_question(self, q1, q2):

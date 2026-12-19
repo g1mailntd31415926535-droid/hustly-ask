@@ -13,6 +13,13 @@ export interface ChatResponse {
   sources: Array<Source>;
   recommended_action: string | null;
   issue: Issue | null;
+  basis?: "source" | "official_notice" | "btc_verified" | "none";
+  scope?: string | null;
+  scope_label?: string | null;
+  verified_scope_label?: string | null;
+  history?: Array<History>;
+  unanswered_parts?: Array<string>;
+  parts?: Array<Part>;
 }
 export interface Competition {
   id: string;
@@ -42,8 +49,31 @@ export interface Conversation {
   competition_id: string | null;
   updated_at: string;
 }
+export interface Correction {
+  id: string;
+  scope: string;
+  scope_label: string;
+  round_name: string | null;
+  conclusion: string;
+  resolved_at: string;
+  organizer_label: string;
+  source_titles: Array<string>;
+  status: "current" | "needs_recheck";
+  previous: Array<PreviousCorrection>;
+}
+export interface DemoSession {
+  session_id: string;
+}
 export interface Failure {
   error: Record<string, string>;
+}
+export interface History {
+  label: string;
+  previous_value: string;
+  previous_source: string;
+  current_value: string;
+  current_source: string;
+  note: string;
 }
 export interface Issue {
   id: string;
@@ -55,11 +85,17 @@ export interface Issue {
   priority: "low" | "medium" | "high" | "critical";
   unique_user_count: number;
   message_count: number;
+  question_count?: number;
   follower_count: number;
+  viewer_has_joined?: boolean;
+  viewer_is_following?: boolean;
   related_questions: Array<string>;
   sources: Array<Source>;
   suggested_answer: string | null;
   official_answer: string | null;
+  scope?: string | null;
+  scope_label?: string | null;
+  decision_brief?: string | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -85,6 +121,17 @@ export interface Page {
   total: number;
   page: number;
   page_size: number;
+}
+export interface Part {
+  scope: string | null;
+  scope_label: string;
+  type: "answered" | "conflict" | "insufficient_information" | "pending_verification" | "verified";
+  answer: string;
+}
+export interface PreviousCorrection {
+  conclusion: string;
+  resolved_at: string;
+  status: string;
 }
 export interface Prize {
   name: string;

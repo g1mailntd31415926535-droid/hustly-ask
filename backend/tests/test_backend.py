@@ -13,9 +13,11 @@ from app.qa import decide
 
 RAW = json.loads((BASE / "data/public.json").read_text(encoding="utf8"))
 API = "/api/v1"
-A = {"X-Demo-User": "participant_a"}
-B = {"X-Demo-User": "participant_b"}
-ORG = {"X-Demo-User": "organizer"}
+# All legacy tests run inside one demo session (reset is session-scoped, P0-3).
+S = {"X-Demo-Session": "legacy-suite-0001"}
+A = {"X-Demo-User": "participant_a", **S}
+B = {"X-Demo-User": "participant_b", **S}
+ORG = {"X-Demo-User": "organizer", **S}
 
 
 @pytest.fixture(scope="module")
@@ -78,7 +80,7 @@ def test_seed(c):
     assert len(RAW[0]["pages"]) == 12
     assert get(c, "/competitions?q=HACK%40HUSTLY")["items"][0]["id"] == HACK
     assert get(c, "/competitions/" + HACK)["participant_count"] == 159
-    assert get(c, "/health") == {"status": "ok"}
+    assert get(c, "/health") == {"status": "ok", "overlays": [HACK]}
 
 
 @pytest.mark.parametrize(
@@ -109,15 +111,21 @@ def test_facts(c, q, expect):
 
 
 def test_deadline(c):
+    # Current state (Booklet Final + IMPORTANT DATES 17/12): 21:00, history kept.
     r = chat(c, "Hạn nộp bài là mấy giờ?")
-    assert r["type"] == "conflict" and r["issue"] is None
-    assert (
-        all(v in r["answer"] for v in ["21:00", "23:59"])
-        and " 09/12" not in r["answer"]
-    )
-    assert {6, 10} <= {s["page"] for s in r["sources"]}
+    assert r["type"] == "answered" and r["issue"] is None and r["basis"] == "official_notice"
+    assert "21:00" in r["answer"] and "23:59" not in r["answer"] and " 09/12" not in r["answer"]
+    assert r["history"][0]["previous_value"].startswith("23:59")
     assert {"update", "settings"} <= {s["type"] for s in r["sources"]}
     assert not get(c, "/issues", ORG)
+
+
+def test_deadline_historical_fixture():
+    # Labeled historical fixture: only the 16/12 booklet (no Final overlay). Moved here
+    # from test_deadline, which used to treat this conflict as the current state.
+    k, item = decide(Book(copy.deepcopy(RAW[0])), "Hạn nộp bài là mấy giờ?", None, Provider())
+    assert item[0] == "conflict" and all(v in item[1] for v in ["21:00", "23:59"])
+    assert {6, 10} <= {s["page"] for s in item[2]}
 
 
 def test_format(c):
@@ -190,7 +198,8 @@ def test_followup(c):
     r = chat(c, "HACK@HUSTLY có phải code không?", cid=None)
     assert r["competition_id"] == HACK
     t = chat(c, "Thế còn deadline?", cid=None, conv=r["conversation_id"])
-    assert t["type"] == "conflict" and t["conversation_id"] == r["conversation_id"]
+    assert t["type"] == "answered" and "21:00" in t["answer"]
+    assert t["conversation_id"] == r["conversation_id"]
     assert len(get(c, "/conversations/" + t["conversation_id"])) == 4
 
 
@@ -228,7 +237,8 @@ def test_privacy(c):
         ).status_code
         == 422
     )
-    assert c.post(API + "/demo/reset", headers=B).status_code == 403
+    # Reset is session-scoped (P0-3): any role may reset its own session, never legacy.
+    assert c.post(API + "/demo/reset", headers={"X-Demo-User": "participant_b"}).status_code == 400
     assert c.get(API + "/notifications").status_code == 401
 
 
@@ -400,9 +410,10 @@ def test_llm_strict_evidence(monkeypatch):
 
 
 def test_no_false_claim_after_reporting(c):
-    m = chat(c, "Deadline nộp bài?")
+    # Uses the still-open required-files conflict (the deadline is no longer disputed).
+    m = chat(c, "Em phải nộp những gì?")
     assert "Chưa có yêu cầu" in m["answer"]
-    assert "cấu hình" in m["answer"].lower()
+    assert "pitch deck" in m["answer"].lower()
     report(c, m)
     msg = get(c, "/conversations/" + m["conversation_id"])[-1]
     assert "Chưa có yêu cầu" not in msg["content"]
@@ -416,7 +427,7 @@ def test_no_false_claim_after_reporting(c):
         ("Không biết lập trình dùng Figma có thi được không?", "answered", "Không bắt buộc"),
         ("Thi cá nhân một mình có được không?", "answered", "2–3"),
         ("Tham gia có được cấp giấy chứng nhận không?", "answered", "Certificate"),
-        ("Còn kịp nộp sản phẩm trước nửa đêm không?", "conflict", "21:00"),
+        ("Còn kịp nộp sản phẩm trước nửa đêm không?", "answered", "không kịp"),
         ("Hồ sơ bài thi gồm những mục nào?", "conflict", "Memo"),
         ("Bản quyền sản phẩm thuộc về ai?", "answered", "thuộc về đội"),
     ],
@@ -430,9 +441,10 @@ def test_improved_vietnamese_nlu(c, q, expect_type, expect_substr):
 
 def test_contextual_followup_clarification(c):
     first = chat(c, "Hạn nộp bài là khi nào?")
-    assert first["type"] == "conflict"
+    assert first["type"] == "answered"
     follow = chat(c, "Vậy nên theo mốc nào?", conv=first["conversation_id"])
-    assert follow["type"] == "conflict" and "21:00" in follow["answer"]
+    assert follow["type"] == "answered" and "21:00" in follow["answer"]
+    assert "23:59" not in follow["answer"]
 
 
 def test_semantic_clustering_unclassified_questions(c):

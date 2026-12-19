@@ -1,0 +1,75 @@
+{
+  "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+  "provenance": "Dữ kiện đối chiếu thủ công từ Booklet Final và thông báo IMPORTANT DATES ngày 17/12/2026 của BTC. Repo không chứa PDF Final; các mục dưới đây là bản trích có cấu trúc, KHÔNG phải trích dẫn nguyên văn. Các trang booklet trong public.json là bản đầu (16/12).",
+  "documents": [
+    {
+      "id": "booklet_v1",
+      "title": "Booklet (bản 16/12)",
+      "published": "2026-12-16",
+      "url": "https://drive.google.com/file/d/135t2lWH7wPybwoQftn5X1wxTCDIu8hdI/view",
+      "note": "Các trang trong data/public.json. Trường hạn nộp bài (tr. 6, 10) đã bị thay thế."
+    },
+    {
+      "id": "booklet_final",
+      "title": "Booklet Final",
+      "published": "2026-12-17",
+      "url": "https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing",
+      "note": "Được gửi kèm thông báo IMPORTANT DATES 17/12. Không index trang 12 (tài khoản demo)."
+    }
+  ],
+  "base_document": {"id": "booklet_v1", "title": "Booklet (bản 16/12)"},
+  "excerpt_prefix": "[Dữ kiện đối chiếu thủ công, không phải trích nguyên văn] ",
+  "superseded": [
+    {
+      "field": "due.submission",
+      "topic": "due",
+      "value": "2026-12-19T23:59:00+07:00",
+      "pages": [6, 10],
+      "by": "booklet_final"
+    }
+  ],
+  "sources": [
+    {
+      "id": "final_due",
+      "title": "Booklet Final • tr. 6, 10",
+      "pages": [6, 10],
+      "published": "2026-12-17T02:34:53Z",
+      "summary": "Hạn nộp bài: 21:00 ngày 19/12/2026 (giờ Việt Nam), khớp thông báo IMPORTANT DATES 17/12 và cấu hình vòng Build Phase."
+    },
+    {
+      "id": "final_submit",
+      "title": "Booklet Final • tr. 5–6",
+      "pages": [5, 6],
+      "published": "2026-12-17T02:34:53Z",
+      "summary": "Thư mục Google Drive gồm đúng 2 file: Founder memo (tối đa 1 trang A4, dòng đầu ghi link prototype và repo nếu có) và video demo (tối đa 3 phút). Đặt tên thư mục TÊNĐỘI_HACK@HUSTLY_2026, bật quyền xem cho bất kỳ ai có liên kết, gửi link thư mục qua form trên Hustly. Link prototype phải mở được đến hết 20/12."
+    },
+    {
+      "id": "final_rules",
+      "title": "Booklet Final • tr. 5",
+      "pages": [5],
+      "published": "2026-12-17T02:34:53Z",
+      "summary": "Đội 2–3 người. Mỗi người chỉ được ở 1 đội."
+    }
+  ],
+  "facts": [
+    {"topic": "due", "value": "2026-12-19T21:00:00+07:00", "round": "Build Phase", "source": "final_due"},
+    {"topic": "format", "value": "Founder Memo + video", "round": "Build Phase", "source": "final_submit"},
+    {"topic": "video", "value": "180", "round": "Build Phase", "source": "final_submit"},
+    {"topic": "method", "value": "Gửi liên kết thư mục Google Drive qua form trên Hustly.", "round": "Build Phase", "source": "final_submit"},
+    {"topic": "folder", "value": "TÊNĐỘI_HACK@HUSTLY_2026 · đúng 2 file · bật quyền xem cho bất kỳ ai có liên kết.", "round": "Build Phase", "source": "final_submit"},
+    {"topic": "memo", "value": "Founder Memo tối đa 1 trang A4. Dòng đầu ghi link prototype và repo nếu có.", "source": "final_submit"},
+    {"topic": "team", "value": "2–3", "source": "final_rules"}
+  ],
+  "history": [
+    {
+      "topic": "due",
+      "field": "due.submission",
+      "label": "Hạn nộp bài",
+      "previous_value": "23:59 ngày 19/12/2026",
+      "previous_source": "Booklet (bản 16/12) • tr. 6, 10",
+      "current_value": "21:00 ngày 19/12/2026",
+      "current_source": "Booklet Final • tr. 6, 10; Thông báo IMPORTANT DATES 17/12",
+      "note": "Bản trước ghi 23:59, đã đính chính"
+    }
+  ]
+}

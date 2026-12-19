@@ -3,7 +3,10 @@ import { HACK_HUSTLY_ID } from "@/lib/constants";
 
 export type KnowledgeTopicKey =
   | "hack_deadline"
+  | "hack_late"
   | "hack_submission"
+  | "hack_edit_after_submit"
+  | "hack_penalty"
   | "hack_team_size"
   | "hack_coding"
   | "hack_prizes"
@@ -15,16 +18,29 @@ export type KnowledgeTopicKey =
   | "unknown";
 
 export const HACK_SOURCES: Record<string, Source> = {
-  booklet_p6_deadline: {
-    id: "src-booklet-p6-deadline",
-    title: "HACK@HUSTLY Booklet — Trang 6",
+  // NOTE (mock only): booklet excerpts are manually reconciled facts from the
+  // BTC notice of 17/12 and Booklet Final, not verbatim PDF quotes.
+  booklet_old_p6_deadline: {
+    id: "src-booklet-v1-p6-deadline",
+    title: "Booklet (bản 16/12, đã thay thế) — Trang 6, 10",
     type: "booklet",
-    url: "https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing",
+    url: null,
     page: 6,
     excerpt:
-      "Các đội thi hoàn thiện sản phẩm và nộp bài vòng Build Phase chậm nhất vào 23:59 ngày 19/12/2026 (giờ Việt Nam).",
+      "Bản đầu ghi hạn nộp bài 23:59 ngày 19/12/2026. Trường này đã được thay thế bởi Booklet Final.",
     value: "19/12/2026 — 23:59",
     updated_at: "2026-12-16T13:00:00.000Z",
+  },
+  booklet_final_p6_deadline: {
+    id: "src-booklet-final-p6-deadline",
+    title: "Booklet Final — Trang 6, 10",
+    type: "booklet",
+    url: null,
+    page: 6,
+    excerpt:
+      "Hạn nộp bài vòng Build Phase: 21:00 ngày 19/12/2026 (giờ Việt Nam). Đăng ký đã đóng lúc 20:00 ngày 13/12.",
+    value: "19/12/2026 — 21:00",
+    updated_at: "2026-12-17T02:30:00.000Z",
   },
   build_phase_settings: {
     id: "src-build-phase-settings",
@@ -50,13 +66,13 @@ export const HACK_SOURCES: Record<string, Source> = {
   },
   booklet_p5_submission: {
     id: "src-booklet-p5-submission",
-    title: "HACK@HUSTLY Booklet — Trang 5–6",
+    title: "Booklet Final — Trang 5–6",
     type: "booklet",
-    url: "https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing",
+    url: null,
     page: 5,
     excerpt:
-      "Bài nộp gồm 01 thư mục Google Drive (bật quyền xem công khai) chứa Founder Memo + Video demo sản phẩm, gửi link qua biểu mẫu nộp bài.",
-    value: "Folder Google Drive (Founder Memo + Video demo)",
+      "Thư mục Google Drive đúng 2 file: Founder memo (tối đa 1 trang A4, dòng đầu là link prototype và repo nếu có) và video demo tối đa 3 phút. Tên thư mục TÊNĐỘI_HACK@HUSTLY_2026, bật xem qua link, dán link qua form Hustly.",
+    value: "Folder Drive: Founder memo + video demo",
     updated_at: "2026-12-16T13:00:00.000Z",
   },
   build_phase_submission: {
@@ -67,7 +83,7 @@ export const HACK_SOURCES: Record<string, Source> = {
     page: null,
     excerpt:
       "Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Hình thức cấu hình hệ thống: link.",
-    value: "Pitch deck (tối đa 10 slide) nộp trên hustly",
+    value: "Pitch deck (tối đa 10 slide)",
     updated_at: "2026-12-17T02:23:54.776Z",
   },
   booklet_team_size: {
@@ -236,7 +252,52 @@ export function classifyQuestion(
     mentionsHack ||
     !competitionId
   ) {
-    // 1. Deadline conflict intent
+    // 0a. Editing / resubmitting after the first submission (its own scope)
+    if (
+      norm.includes("sua link") ||
+      norm.includes("nop lai") ||
+      norm.includes("thay file") ||
+      norm.includes("doi link") ||
+      norm.includes("cap nhat link") ||
+      norm.includes("edit the link") ||
+      norm.includes("resubmit")
+    ) {
+      return {
+        topic: "hack_edit_after_submit",
+        matchedCompetition:
+          competitions.find((c) => c.id === HACK_HUSTLY_ID) || null,
+      };
+    }
+
+    // 0b. Penalties / slide limits (never the same scope as required files)
+    if (
+      norm.includes("tru diem") ||
+      norm.includes("bi phat") ||
+      norm.includes("penalty") ||
+      norm.includes("bao nhieu slide") ||
+      norm.includes("vuot so slide")
+    ) {
+      return {
+        topic: "hack_penalty",
+        matchedCompetition:
+          competitions.find((c) => c.id === HACK_HUSTLY_ID) || null,
+      };
+    }
+
+    // 0c. "22h còn kịp không?" — after the 21:00 deadline
+    if (
+      /\b(22|23)\s*(h|gio|:00)/.test(norm) ||
+      norm.includes("nop muon") ||
+      norm.includes("nop tre")
+    ) {
+      return {
+        topic: "hack_late",
+        matchedCompetition:
+          competitions.find((c) => c.id === HACK_HUSTLY_ID) || null,
+      };
+    }
+
+    // 1. Deadline intent
     if (
       norm.includes("han nop") ||
       norm.includes("deadline") ||
@@ -259,6 +320,9 @@ export function classifyQuestion(
     // 2. Submission format / deliverables conflict intent
     if (
       norm.includes("nop nhung gi") ||
+      norm.includes("phai nop") ||
+      norm.includes("nop gi") ||
+      norm.includes("chi can") ||
       norm.includes("can nop gi") ||
       norm.includes("nop bai nhu the nao") ||
       norm.includes("pitch deck") ||
@@ -299,6 +363,7 @@ export function classifyQuestion(
       norm.includes("so thanh vien") ||
       norm.includes("team size") ||
       norm.includes("may nguoi") ||
+      /\b\d\s*nguoi\b/.test(norm) ||
       norm.includes("doi thi") ||
       norm.includes("1 doi") ||
       norm.includes("mot doi")

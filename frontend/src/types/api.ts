@@ -69,6 +69,19 @@ export type ChatResponseType =
   | "pending_verification"
   | "verified";
 
+/** Căn cứ của phần trả lời chính (CONTRACT_V2 §2). */
+export type ChatBasis = "source" | "official_notice" | "btc_verified" | "none";
+
+/** Đính chính đã biết (không phải xung đột đang mở). */
+export interface AnswerHistoryEntry {
+  label: string;
+  previous_value: string;
+  previous_source: string;
+  current_value: string;
+  current_source: string;
+  note: string;
+}
+
 export interface ChatResponse {
   message_id: string;
   conversation_id: string;
@@ -78,13 +91,30 @@ export interface ChatResponse {
   sources: Source[];
   recommended_action: string | null;
   issue: Issue | null;
+  // ---- CONTRACT_V2 (additive; optional so older backends still parse) ----
+  basis?: ChatBasis;
+  scope?: string | null;
+  scope_label?: string | null;
+  /** Only non-null when type === "verified": exact scope the organizer approved. */
+  verified_scope_label?: string | null;
+  history?: AnswerHistoryEntry[];
+  unanswered_parts?: string[];
 }
 
-export type IssueStatus = "pending" | "under_review" | "resolved" | "rejected";
+export type IssueStatus =
+  | "pending"
+  | "under_review"
+  | "resolved"
+  | "rejected"
+  | "stale";
 export type IssuePriority = "low" | "medium" | "high" | "critical";
 
 export interface Issue {
   id: string;
+  /** Caller already has a question in this group (backend flag). */
+  viewer_has_joined?: boolean;
+  /** Caller follows this issue (backend flag). */
+  viewer_is_following?: boolean;
   competition_id: string;
   title: string;
   summary: string;
@@ -101,6 +131,31 @@ export interface Issue {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  // ---- CONTRACT_V2 (additive) ----
+  scope?: string | null;
+  scope_label?: string | null;
+  /** 1–2 câu: BTC cần quyết định điều gì. */
+  decision_brief?: string | null;
+  /** Số câu hỏi đã được chuyển vào nhóm. */
+  question_count?: number;
+}
+
+/** GET /competitions/{id}/corrections (CONTRACT_V2 §4). */
+export interface CompetitionCorrection {
+  id: string;
+  scope: string;
+  scope_label: string;
+  round_name: string | null;
+  conclusion: string;
+  resolved_at: string;
+  organizer_label: string;
+  source_titles: string[];
+  status: "current" | "needs_recheck";
+  previous: Array<{ conclusion: string; resolved_at: string; status: string }>;
+}
+
+export interface DemoSessionResponse {
+  session_id: string;
 }
 
 export interface Conversation {

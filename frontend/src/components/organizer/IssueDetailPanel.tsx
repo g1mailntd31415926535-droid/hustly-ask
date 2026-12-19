@@ -14,6 +14,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Users,
   XCircle,
 } from "lucide-react";
 import type { Issue } from "@/types/api";
@@ -50,23 +51,38 @@ export function IssueDetailPanel({
   const rejectIssue = useRejectIssue();
 
   const [draftAnswer, setDraftAnswer] = useState(
-    issue.official_answer || issue.suggested_answer || ""
+    issue.suggested_answer || ""
   );
+  // Once the organizer types, polling must never overwrite the draft.
+  const [draftDirty, setDraftDirty] = useState(false);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>(
     issue.sources.map((s) => s.id)
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [showQuestions, setShowQuestions] = useState(false);
 
-  // Sync editor state when switching selected issue
+  // Reset editor state ONLY when a different issue is selected. Poll refreshes
+  // of the same issue (new array identities every 5 s) leave the draft alone.
+  const sourceIdsKey = issue.sources.map((s) => s.id).join("|");
   useEffect(() => {
-    setDraftAnswer(issue.official_answer || issue.suggested_answer || "");
-    setSelectedSourceIds(issue.sources.map((s) => s.id));
+    setDraftAnswer(issue.suggested_answer || "");
+    setDraftDirty(false);
+    setSelectedSourceIds(sourceIdsKey ? sourceIdsKey.split("|") : []);
     setConfirmOpen(false);
     setShowRejectBox(false);
     setRejectReason("");
-  }, [issue.id, issue.official_answer, issue.suggested_answer, issue.sources]);
+    setShowQuestions(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issue.id]);
+
+  // A suggestion that arrives later fills the box only if nothing was typed.
+  useEffect(() => {
+    if (!draftDirty && issue.suggested_answer) {
+      setDraftAnswer(issue.suggested_answer);
+    }
+  }, [issue.suggested_answer, draftDirty]);
 
   const statusMeta = getIssueStatusMeta(issue.status);
   const priorityMeta = getPriorityMeta(issue.priority);
@@ -249,7 +265,25 @@ export function IssueDetailPanel({
           {issue.title}
         </h2>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-1 font-semibold text-white">
+            <Users className="h-3.5 w-3.5 text-zinc-400" />
+            {issue.unique_user_count} người hỏi
+          </span>
+          <span className="text-zinc-300">
+            {issue.question_count ?? issue.message_count} câu đã chuyển
+          </span>
+          <span className="text-amber-300">
+            {issue.follower_count} người theo dõi sẽ nhận thông báo
+          </span>
+          {issue.scope_label && (
+            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-zinc-300">
+              Phạm vi: {issue.scope_label}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-zinc-400">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-zinc-500" />
             Phát hiện: {formatDateTimeVN(issue.created_at)}
@@ -262,77 +296,15 @@ export function IssueDetailPanel({
         </div>
       </div>
 
-      {/* 1. AI Summary & 6. Potential Impact */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <section className="rounded-xl border border-white/10 bg-[#14171f] p-4 xl:col-span-2">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>1. Tóm tắt từ AI</span>
-          </div>
-          <p className="text-sm leading-relaxed text-zinc-200">
-            {issue.summary}
-          </p>
-        </section>
-
-        <section className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Mức độ ảnh hưởng</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold text-white tabular-nums">
-                {issue.unique_user_count}
-              </p>
-              <p className="text-[10px] text-zinc-400">Người duy nhất</p>
-            </div>
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold text-white tabular-nums">
-                {issue.message_count}
-              </p>
-              <p className="text-[10px] text-zinc-400">Tin nhắn</p>
-            </div>
-            <div className="rounded-lg bg-black/30 p-2">
-              <p className="text-lg font-extrabold text-amber-300 tabular-nums">
-                {issue.follower_count}
-              </p>
-              <p className="text-[10px] text-zinc-400">Đang theo dõi</p>
-            </div>
-          </div>
-          <p className="mt-2.5 text-[11px] leading-relaxed text-amber-100/80">
-            Ảnh hưởng trực tiếp tới việc chuẩn bị và nộp bài của{" "}
-            <strong>{issue.unique_user_count} thí sinh duy nhất</strong>.
-          </p>
-        </section>
-      </div>
-
-      {/* 2. Related Anonymized Questions */}
-      <section className="rounded-xl border border-white/10 bg-[#14171f] p-4">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-300">
-            <MessageSquareQuote className="h-3.5 w-3.5 text-blue-400" />
-            <span>
-              2. Các câu hỏi liên quan đã ẩn danh ({issue.related_questions.length})
-            </span>
-          </div>
-          <span className="text-[11px] text-zinc-500">
-            Gom nhóm tự động theo ngữ nghĩa
-          </span>
+      {/* 1. What the organizer has to decide */}
+      <section className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
+        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          <span>1. BTC cần quyết định</span>
         </div>
-
-        <div className="space-y-2">
-          {issue.related_questions.map((q, idx) => (
-            <div
-              key={`${idx}-${q.slice(0, 16)}`}
-              className="flex items-start gap-2.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-xs text-zinc-200"
-            >
-              <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300">
-                #{idx + 1}
-              </span>
-              <p className="leading-relaxed">&ldquo;{q}&rdquo;</p>
-            </div>
-          ))}
-        </div>
+        <p className="text-sm leading-relaxed text-zinc-100">
+          {issue.decision_brief || issue.summary}
+        </p>
       </section>
 
       {/* 3, 4, 5. Source A vs Source B + Additional Sources */}
@@ -340,7 +312,7 @@ export function IssueDetailPanel({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-300">
             <FileText className="h-3.5 w-3.5 text-amber-400" />
-            <span>3. Đối chiếu nguồn thông tin ({issue.sources.length})</span>
+            <span>2. Bằng chứng A/B ({issue.sources.length})</span>
           </div>
           <span className="text-[11px] text-zinc-500">
             Chọn nguồn để đính kèm khi công bố
@@ -479,30 +451,6 @@ export function IssueDetailPanel({
         )}
       </section>
 
-      {/* 7. AI Suggested Response */}
-      {issue.suggested_answer && (
-        <section className="rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>4. Câu trả lời gợi ý từ AI</span>
-            </div>
-            {!isClosed && (
-              <button
-                type="button"
-                onClick={() => setDraftAnswer(issue.suggested_answer || "")}
-                className="rounded-lg border border-indigo-400/40 bg-indigo-500/20 px-2.5 py-1 text-[11px] font-bold text-indigo-200 transition-colors hover:bg-indigo-500/30"
-              >
-                Dùng gợi ý này
-              </button>
-            )}
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-indigo-100/90 sm:text-sm">
-            {issue.suggested_answer}
-          </p>
-        </section>
-      )}
-
       {/* 8. Editable Official Response + 9. Verification Actions */}
       <section className="rounded-xl border border-white/15 bg-[#13161e] p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -514,7 +462,7 @@ export function IssueDetailPanel({
             <span>
               {issue.status === "resolved"
                 ? "Câu trả lời chính thức đã công bố"
-                : "5. Soạn & duyệt câu trả lời chính thức của BTC"}
+                : "3. Câu trả lời của BTC (sửa trước khi duyệt)"}
             </span>
           </label>
           {issue.status === "resolved" && issue.resolved_at && (
@@ -528,16 +476,43 @@ export function IssueDetailPanel({
         <textarea
           id="official-answer-editor"
           rows={4}
-          value={draftAnswer}
-          onChange={(e) => setDraftAnswer(e.target.value)}
+          value={isClosed ? issue.official_answer || draftAnswer : draftAnswer}
+          onChange={(e) => {
+            setDraftAnswer(e.target.value);
+            setDraftDirty(true);
+          }}
           disabled={isClosed}
           placeholder="Nhập câu trả lời chính thức từ Ban Tổ Chức để gửi tới các thí sinh..."
           className="w-full rounded-xl border border-white/14 bg-[#0f1117] p-3 text-sm leading-relaxed text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/60 disabled:opacity-75"
         />
         {!isClosed && (
-          <p className="mt-1.5 text-[11px] text-zinc-500">
-            Lưu ý an toàn dữ liệu: không chèn liên kết ngoài, email hoặc số điện
-            thoại cá nhân vào câu trả lời công bố.
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span>
+              {issue.suggested_answer
+                ? draftDirty
+                  ? "Bạn đã sửa bản nháp — cập nhật tự động sẽ không ghi đè."
+                  : "Đã điền sẵn gợi ý ngắn từ nguồn hợp lệ. Hãy đọc và sửa trước khi duyệt."
+                : "Chưa có gợi ý từ nguồn — BTC tự soạn câu trả lời."}
+            </span>
+            {issue.suggested_answer && draftDirty && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftAnswer(issue.suggested_answer || "");
+                  setDraftDirty(false);
+                }}
+                className="font-semibold text-indigo-300 hover:text-indigo-200"
+              >
+                Khôi phục gợi ý
+              </button>
+            )}
+          </div>
+        )}
+        {!isClosed && (
+          <p className="mt-1 text-[11px] text-zinc-500">
+            Chỉ trả lời đúng phạm vi
+            {issue.scope_label ? ` “${issue.scope_label}”` : " của nhóm câu hỏi này"}
+            . Không chèn email, số điện thoại hay dữ liệu cá nhân.
           </p>
         )}
 
@@ -572,13 +547,21 @@ export function IssueDetailPanel({
 
             <button
               type="button"
-              disabled={!draftAnswer.trim()}
+              disabled={
+                !draftAnswer.trim() ||
+                draftAnswer.trim().startsWith("Nháp để BTC")
+              }
+              title={
+                draftAnswer.trim().startsWith("Nháp để BTC")
+                  ? "Chọn một kết luận và sửa bản nháp trước khi duyệt"
+                  : undefined
+              }
               onClick={() => setConfirmOpen(true)}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               <span>
-                Công bố câu trả lời ({issue.follower_count} người nhận)
+                Xem trước &amp; duyệt ({issue.follower_count} người nhận)
               </span>
             </button>
           </div>
@@ -634,11 +617,55 @@ export function IssueDetailPanel({
         )}
       </section>
 
+      {/* 4. Original questions (expand on demand) */}
+      <section className="rounded-xl border border-white/10 bg-[#14171f] p-4">
+        <button
+          type="button"
+          onClick={() => setShowQuestions((v) => !v)}
+          aria-expanded={showQuestions}
+          className="flex w-full items-center justify-between gap-2 text-left"
+        >
+          <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-300">
+            <MessageSquareQuote className="h-3.5 w-3.5 text-blue-400" />
+            <span>
+              4. Nguyên văn câu hỏi đã ẩn danh ({issue.related_questions.length})
+            </span>
+          </span>
+          <span className="text-[11px] font-semibold text-zinc-400">
+            {showQuestions ? "Thu gọn" : "Xem nguyên văn"}
+          </span>
+        </button>
+        {showQuestions && (
+          <div className="mt-2.5 space-y-2">
+            {issue.related_questions.map((q, idx) => (
+              <div
+                key={`${idx}-${q.slice(0, 16)}`}
+                className="flex items-start gap-2.5 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-xs text-zinc-200"
+              >
+                <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-zinc-300">
+                  #{idx + 1}
+                </span>
+                <p className="leading-relaxed">&ldquo;{q}&rdquo;</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 5. AI summary (context, not the decision) */}
+      <section className="rounded-xl border border-white/10 bg-[#14171f] p-4">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-300">
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>5. Bối cảnh do AI tóm tắt</span>
+        </div>
+        <p className="text-sm leading-relaxed text-zinc-300">{issue.summary}</p>
+      </section>
+
       {/* 10. Activity History */}
       <section className="rounded-xl border border-white/10 bg-[#14171f] p-4">
         <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-300">
           <History className="h-3.5 w-3.5 text-zinc-400" />
-          <span>6. Lịch sử hoạt động</span>
+          <span>6. Lịch sử xử lý</span>
         </div>
         <ol className="space-y-3 border-l border-white/12 pl-4">
           {activityLog.map((ev, i) => (

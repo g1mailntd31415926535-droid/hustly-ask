@@ -4,9 +4,9 @@ import type { IssueStatus } from "@/types/api";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
-  { key: "detected", label: "Phát hiện" },
-  { key: "submitted", label: "Đã gửi BTC" },
-  { key: "under_review", label: "Đang xem xét" },
+  { key: "detected", label: "Ghi nhận" },
+  { key: "submitted", label: "Đã gửi" },
+  { key: "under_review", label: "BTC đang xem" },
   { key: "verified", label: "Đã xác minh" },
 ] as const;
 
@@ -19,6 +19,8 @@ function getStepIndex(status: IssueStatus): number {
     case "resolved":
       return 3;
     case "rejected":
+      return 2;
+    case "stale":
       return 2;
     default:
       return 1;

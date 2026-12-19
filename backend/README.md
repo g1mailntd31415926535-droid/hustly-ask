@@ -22,26 +22,24 @@ Copy-Item .env.example .env
 
 Đọc docs/API_CONTRACT.md trước, rồi đưa toàn bộ thư mục docs cho người làm frontend. Dùng docs/client.ts, types.ts. Trong .env.local của Next.js, đặt NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1 và NEXT_PUBLIC_USE_MOCKS=false. Khởi động lại Next.js. Tắt MSW/worker mock của trình duyệt khi kết nối thật. Không đặt khóa LLM vào frontend.
 
-## Thử demo
+## Thử demo (phiên giám khảo)
 
-POST /api/v1/chat với X-Demo-User là participant_a và Content-Type là application/json.
+Mọi request gửi kèm `X-Demo-Session: <id>` (tạo bằng POST /api/v1/demo/session) và `X-Demo-User`. Mỗi phiên có A, B, Organizer dùng chung một không gian dữ liệu; phiên khác không thấy gì của nhau. Thiếu header → namespace `legacy` (dữ liệu cũ, không trộn với phiên mới). POST /demo/reset (mọi vai trong phiên) chỉ xoá phiên trong header; không có header → 400 `session_required`.
 
-~~~json
-{"competition_id":"1bc0393a-5b01-4608-9a4d-13d2ec9d479e","conversation_id":null,"message":"Hạn nộp là 21h hay 23h59?"}
-~~~
+1. B hỏi “Em phải nộp những gì?” → `conflict` (mô tả Build Phase nhắc pitch deck ≤10 slide, hướng dẫn hồ sơ Booklet yêu cầu đúng 2 file). B gửi xác minh (POST /issues).
+2. A hỏi “Vòng Build Phase cần nộp pitch deck hay chỉ cần Founder Memo và video?” → `pending_verification` cùng issue → POST /issues/{id}/follow. Inbox: 1 việc, 2 người, 2 câu, 2 người theo dõi.
+3. Organizer PATCH status `under_review` → POST resolve. Mỗi người theo dõi nhận đúng 1 thông báo; hỏi lại cùng nghĩa (VI/EN) → `verified`. GET /competitions/{id}/corrections trả kết luận để hiện tại trang thi.
+4. Câu ngoài phạm vi “Có được nộp lại hồ sơ để sửa link Drive sau khi đã nộp lần đầu không?” → KHÔNG verified (scope `submission.edit_after_submit`, chưa có nguồn).
+5. “Hạn nộp bài?” → `answered`, `basis: official_notice`, 21:00 19/12/2026 + `history` “Bản trước ghi 23:59, đã đính chính”. Không cần gửi BTC.
 
-1. A thấy các nguồn ghi khác nhau. Câu trả lời nhắc ưu tiên mốc sớm. Tới khi A nhấn yêu cầu xác minh, dùng POST /issues với message_id của câu trả lời.
-2. B hỏi “22h nộp bài có còn được không?” rồi POST /issues/{id}/follow. Hai tài khoản chỉ tạo một yêu cầu. Chỉ đếm những người đã gửi hoặc theo dõi, tránh tự động gửi câu hỏi riêng.
-3. Organizer đọc GET /issues rồi PATCH /issues/{id}/status. Sau khi xem chứng cứ và biên tập, dùng POST /issues/{id}/resolve, hoặc POST /issues/{id}/reject kèm reason.
-4. Kiểm tra GET /notifications với hai vai và hỏi lại. Khi nguồn tương ứng thay đổi, hệ thống kiểm tra phiên bản để không dùng lại quyết định cũ cho câu hỏi mới. Lịch sử quyết định cũ vẫn lưu. Dùng POST /demo/reset với organizer để xóa toàn bộ hoạt động demo và phục hồi trạng thái thử từ đầu.
-5. docs/mock-data.json có đủ 16 lệnh mẫu, request và response thực. Không dùng lại UUID hội thoại hay yêu cầu của bản mẫu trên database đang chạy.
+Quy tắc xác minh: dấu xanh chỉ khi BTC duyệt đúng scope hẹp (vd `submission.required_files`, `due.submission`, `submission.edit_after_submit`, `pitch.slide_limit`, `penalty.*`) trong cùng phiên và version nguồn còn khớp. Câu nhiều ý được tách `parts`; phần thiếu nguồn nằm trong `unanswered_parts`. Câu được định tuyến bởi độ giống/LLM không bao giờ nhận kết luận đã duyệt.
 
 ## Dữ liệu
 
 - data/public.json chứa dữ liệu công khai được chọn lọc. hustly.db là SQLite đã tạo sẵn, không chứa phiên demo. Khi khởi động, app đọc JSON vào chỉ mục trong RAM và đồng bộ bảng SQLite. Nếu thiếu DB sẽ tự tạo. Chỉ mục tìm kiếm được tạo từ JSON nên cập nhật JSON rồi khởi động lại, tránh sửa nội dung trực tiếp trong DB.
 - Gói crawl cung cấp ID để đối chiếu. Phase 2 cung cấp 204 cuộc thi sau lọc, 895 vòng, 201 trường registrationMethod bằng external_form. Phase 3 chỉ có 100 bản ghi ở trang đầu, trùng 87 ID sạch. Chỉ hợp nhất các trường xác định của ID khớp, thời điểm cập nhật không cũ hơn. Đây là dữ liệu lưu ngày 17–18/12/2026, không theo dõi website trực tiếp. Trường status là nhãn gốc có thể đã cũ. Ngày đóng pool không được coi là ngày hết hạn nộp.
-- HACK@HUSTLY có 12 trang trích từ PDF người dùng cung cấp. Chưa khẳng định file này là bản mới nhất. Cấu hình 14:00 UTC tương ứng 21:00 UTC+7. Các cuộc khác dùng trường công khai sẵn có, không tự suy ra diễn giả, địa chỉ hay mức phí.
-- Tạo lại dữ liệu bằng python ingest.py /duong/dan/thu-muc khi có 3 ZIP gốc và HACK@HUSTLY-Booklet.pdf. Script nhận cả tên có hậu tố (1). Không chạy mã từ ZIP. Sau khi khởi động lại, các bản ghi thay đổi được lập chỉ mục lại. Muốn xây tập hoàn toàn khác, dùng DATABASE_URL mới. Không nhập file gốc chứa thông tin cá nhân vào kho mã.
+- HACK@HUSTLY: 12 trang trong public.json là Booklet bản 16/12. Booklet Final (PDF không có trong repo) được nhập thành bản trích có cấu trúc `data/hack_final_manual.json` — dữ kiện đối chiếu thủ công từ Booklet Final + thông báo IMPORTANT DATES 17/12, không phải trích nguyên văn. Overlay chỉ thay trường `due.submission` (23:59 → 21:00, giữ lịch sử); các dữ kiện khác của bản 16/12 giữ nguyên. Phần tài khoản demo trang 12 bị lược khỏi chỉ mục (`index.scrub`). Mâu thuẫn pitch deck (mô tả Build Phase) vs 2 file (Booklet) vẫn là xung đột thật cần BTC chốt.
+- Tạo lại dữ liệu bằng `python ingest.py <thư-mục-zip> --booklet <file.pdf> --booklet-label "Booklet (bản 16/12)"` khi có 3 ZIP gốc. Không còn chọn PDF bằng glob hay assert mốc giờ. Không chạy mã từ ZIP. Sau khi khởi động lại, các bản ghi thay đổi được lập chỉ mục lại. Muốn xây tập hoàn toàn khác, dùng DATABASE_URL mới. Không nhập file gốc chứa thông tin cá nhân vào kho mã.
 - Thêm tài liệu có lớp chữ bằng hàm pages() trong ingest.py, gắn pages cho đúng item.id, bổ sung title, updated_at theo ISO nếu có, round_id khi có nhiều vòng. Đánh dấu superseded=true cho trang đã bị thay thế rõ ràng. Chưa có OCR ảnh hay tự phát hiện mọi bản đính chính. Kiểm tra trích dẫn trước khi trình bày.
 
 ## Truy vấn và AI
@@ -64,4 +62,4 @@ docker build -t hustly-ask .
 docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v hustly-state:/state -e DATABASE_URL=sqlite:////state/hustly.db hustly-ask
 ~~~
 
-Đây là bản thử, không đưa DEMO_MODE=true lên Internet như hệ thống tài khoản thật. Vai demo do client chọn và dùng chung một DB, gồm cả quyền reset. Nếu cần trình diễn cho nhiều nhóm, tách bản chạy và database từng nhóm, đặt reverse proxy có kiểm soát truy cập, giới hạn chi phí và CORS_ORIGINS đúng miền frontend. Với DEMO_MODE=false, header giả lập bị bỏ qua. Ba biến *_TOKEN phải khác nhau và dài ít nhất 24 ký tự, chỉ gửi dưới dạng Bearer từ máy chủ tin cậy. Đây là chế độ thử có khóa tĩnh, chưa có xác thực tài khoản Hustly hay phân quyền nhiều tổ chức. Dùng một worker với SQLite. PostgreSQL cần cài driver psycopg và kiểm thử riêng. Không chứa .env, khóa API hoặc dữ liệu đăng nhập.
+Đây là bản thử, không đưa DEMO_MODE=true lên Internet như hệ thống tài khoản thật. Vai demo do client chọn; dữ liệu ghi được tách theo `X-Demo-Session` (không phải xác thực — ai biết session id thì vào được phiên đó). DB cũ được nâng cấp bổ sung cột khi khởi động (`db.migrate`, chỉ ADD COLUMN, dữ liệu cũ vào `legacy`); sao lưu file DB trước khi deploy, hoàn tác bằng cách khôi phục bản sao. Nếu cần trình diễn cho nhiều nhóm, tách bản chạy và database từng nhóm, đặt reverse proxy có kiểm soát truy cập, giới hạn chi phí và CORS_ORIGINS đúng miền frontend. Với DEMO_MODE=false, header giả lập bị bỏ qua. Ba biến *_TOKEN phải khác nhau và dài ít nhất 24 ký tự, chỉ gửi dưới dạng Bearer từ máy chủ tin cậy. Đây là chế độ thử có khóa tĩnh, chưa có xác thực tài khoản Hustly hay phân quyền nhiều tổ chức. Dùng một worker với SQLite. PostgreSQL cần cài driver psycopg và kiểm thử riêng. Không chứa .env, khóa API hoặc dữ liệu đăng nhập.

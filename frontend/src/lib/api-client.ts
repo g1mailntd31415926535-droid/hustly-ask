@@ -3,9 +3,11 @@ import type {
   ChatRequestBody,
   ChatResponse,
   Competition,
+  CompetitionCorrection,
   Conversation,
   CreateIssueRequestBody,
   DemoResetResponse,
+  DemoSessionResponse,
   DemoUserRole,
   HealthResponse,
   Issue,
@@ -17,6 +19,11 @@ import type {
   UpdateIssueStatusBody,
 } from "@/types/api";
 import { API_BASE_URL } from "./constants";
+import { getDemoSessionId } from "./demo-session";
+
+/** Default per-request timeout; chat gets a longer budget (LLM + cold start). */
+export const DEFAULT_TIMEOUT_MS = 20_000;
+export const CHAT_TIMEOUT_MS = 35_000;
 
 /**
  * Typed API Error matching the shared contract:
@@ -44,19 +51,40 @@ export function getApiDemoUser(): DemoUserRole {
   return activeDemoUser;
 }
 
+interface RequestOpts {
+  role?: DemoUserRole;
+  timeoutMs?: number;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  roleOverride?: DemoUserRole
+  opts: RequestOpts = {}
 ): Promise<T> {
   const url = `${API_BASE_URL.replace(/\/$/, "")}${path}`;
 
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
-  headers.set("X-Demo-User", roleOverride ?? activeDemoUser);
+  headers.set("X-Demo-User", opts.role ?? activeDemoUser);
+  const sessionId = getDemoSessionId();
+  if (sessionId) headers.set("X-Demo-Session", sessionId);
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const controller = new AbortController();
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", onExternalAbort);
+  }
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   let res: Response;
   try {
@@ -64,8 +92,21 @@ async function request<T>(
       ...options,
       headers,
       cache: "no-store",
+      signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+    if (timedOut) {
+      throw new ApiError(
+        0,
+        "TIMEOUT",
+        `Máy chủ chưa phản hồi sau ${Math.round(
+          timeoutMs / 1000
+        )} giây. Nội dung của bạn vẫn được giữ, hãy bấm Thử lại.`
+      );
+    }
+    if (externalSignal?.aborted) throw err;
     throw new ApiError(
       0,
       "NETWORK_ERROR",
@@ -74,6 +115,8 @@ async function request<T>(
         " và thử lại."
     );
   }
+  clearTimeout(timer);
+  externalSignal?.removeEventListener("abort", onExternalAbort);
 
   const text = await res.text();
   let parsed: unknown = null;
@@ -122,10 +165,14 @@ export const apiClient = {
   },
 
   sendChat(body: ChatRequestBody): Promise<ChatResponse> {
-    return request<ChatResponse>("/chat", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+    return request<ChatResponse>(
+      "/chat",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+      { timeoutMs: CHAT_TIMEOUT_MS }
+    );
   },
 
   getConversations(): Promise<Conversation[]> {
@@ -194,6 +241,24 @@ export const apiClient = {
     });
   },
 
+  /**
+   * Organizer-approved conclusions shown next to the matching round
+   * (CONTRACT_V2 §4). Older backends without this endpoint → empty list.
+   */
+  async getCorrections(competitionId: string): Promise<CompetitionCorrection[]> {
+    try {
+      const data = await request<CompetitionCorrection[]>(
+        `/competitions/${encodeURIComponent(competitionId)}/corrections`
+      );
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
+        return [];
+      }
+      throw err;
+    }
+  },
+
   getNotifications(): Promise<Notification[]> {
     return request<Notification[]>("/notifications");
   },
@@ -207,9 +272,14 @@ export const apiClient = {
     );
   },
 
+  /** Creates a brand-new, empty demo session id on the server. */
+  createDemoSession(): Promise<DemoSessionResponse> {
+    return request<DemoSessionResponse>("/demo/session", { method: "POST" });
+  },
+
   /**
-   * Backend /demo/reset requires organizer identity; prototype toolbar passes
-   * organizer role explicitly in demo mode so reset works from any tab.
+   * Resets ONLY the session carried in X-Demo-Session. Organizer identity is
+   * still sent for backends that gate reset behind the organizer role.
    */
   resetDemo(): Promise<DemoResetResponse> {
     return request<DemoResetResponse>(
@@ -217,7 +287,7 @@ export const apiClient = {
       {
         method: "POST",
       },
-      "organizer"
+      { role: "organizer" }
     );
   },
 

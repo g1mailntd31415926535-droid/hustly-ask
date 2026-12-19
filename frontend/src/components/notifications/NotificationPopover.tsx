@@ -113,7 +113,7 @@ export function NotificationPopover() {
                 </div>
               ) : (
                 notifications.slice(0, 6).map((n) => {
-                  const isVerified = n.title.includes("✓") || n.title.includes("xác minh");
+                  const isVerified = n.title.trim().startsWith("✓");
                   return (
                     <button
                       key={n.id}

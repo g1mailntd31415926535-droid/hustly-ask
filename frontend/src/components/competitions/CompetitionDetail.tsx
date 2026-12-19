@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Award,
   Check,
-  CheckCircle2,
   Clock,
   ExternalLink,
   Globe,
@@ -32,7 +31,12 @@ import {
   getStatusBadgeClass,
   normalizeCompetitionForDisplay,
 } from "@/lib/utils";
-import { useCompetition, useIssues } from "@/hooks/use-api";
+import { useCompetition, useCorrections, useIssues } from "@/hooks/use-api";
+import { useDemoStore } from "@/store/demo-store";
+import {
+  CorrectionNotice,
+  correctionMatchesRound,
+} from "./CorrectionNotice";
 import { useAssistantStore } from "@/store/assistant-store";
 import { useToast } from "@/components/providers/ToastProvider";
 import { CompetitionImage } from "./CompetitionImage";
@@ -60,6 +64,8 @@ export function CompetitionDetail({
   const { data: compIssues = [] } = useIssues({
     competition_id: competitionId,
   });
+  const { data: corrections = [] } = useCorrections(competitionId);
+  const isOrganizerRole = useDemoStore((s) => s.demoUser === "organizer");
 
   const setContextCompetition = useAssistantStore(
     (s) => s.setContextCompetition
@@ -182,7 +188,11 @@ export function CompetitionDetail({
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const resolvedIssues = compIssues.filter((i) => i.status === "resolved");
+  // Approved conclusions that cannot be pinned to a specific round are shown
+  // once above the sections; round-specific ones sit beside that round.
+  const unplacedCorrections = corrections.filter(
+    (c) => !comp.rounds.some((r) => correctionMatchesRound(c, r.name))
+  );
   const pendingIssues = compIssues.filter(
     (i) => i.status === "pending" || i.status === "under_review"
   );
@@ -385,43 +395,12 @@ export function CompetitionDetail({
               })}
             </nav>
 
-            {/* Official Verified Updates Banner (live synced from Organizer resolutions!) */}
-            {resolvedIssues.length > 0 && (
-              <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.08] p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                        Đính chính chính thức từ BTC ({resolvedIssues.length})
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-white">
-                        {resolvedIssues[0].title}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                        {resolvedIssues[0].official_answer}
-                      </p>
-                      {resolvedIssues[0].resolved_at && (
-                        <p className="mt-1.5 text-[11px] text-emerald-300/80">
-                          Đã xác minh lúc{" "}
-                          {formatDateTimeVN(resolvedIssues[0].resolved_at)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openAssistant({
-                        competitionId: comp.id,
-                        competitionName: comp.name,
-                      })
-                    }
-                    className="shrink-0 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
-                  >
-                    Hỏi thêm AI
-                  </button>
-                </div>
+            {/* Organizer-approved conclusions without a matching round */}
+            {unplacedCorrections.length > 0 && (
+              <div className="mb-6">
+                {unplacedCorrections.map((c) => (
+                  <CorrectionNotice key={c.id} correction={c} />
+                ))}
               </div>
             )}
 
@@ -526,11 +505,25 @@ export function CompetitionDetail({
                               </p>
                             )}
 
+                            {corrections
+                              .filter((c) =>
+                                correctionMatchesRound(c, round.name)
+                              )
+                              .map((c) => (
+                                <CorrectionNotice key={c.id} correction={c} />
+                              ))}
+
                             {/* Contextual AI check shortcut on Build Phase */}
-                            {isBuildPhase && (
+                            {isBuildPhase &&
+                              !isOrganizerRole &&
+                              !corrections.some(
+                                (c) =>
+                                  c.status === "current" &&
+                                  correctionMatchesRound(c, round.name)
+                              ) && (
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2">
                                 <span className="text-xs text-amber-200/90">
-                                  Thắc mắc về hạn nộp 21:00 vs Booklet 23:59 hoặc hồ sơ cần nộp?
+                                  Chưa rõ cần nộp những gì cho vòng này?
                                 </span>
                                 <button
                                   type="button"
@@ -538,7 +531,7 @@ export function CompetitionDetail({
                                     openAssistant({
                                       competitionId: comp.id,
                                       competitionName: comp.name,
-                                      prompt: "Hạn nộp bài là khi nào?",
+                                      prompt: "Vòng Build Phase cần nộp những gì?",
                                     })
                                   }
                                   className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-zinc-950 transition-opacity hover:opacity-90"

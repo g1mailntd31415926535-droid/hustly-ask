@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -35,6 +35,9 @@ export function NotificationCenter() {
   const [activeTab, setActiveTab] = useState<CenterTab>("notifications");
   const [filter, setFilter] = useState<NotifFilter>("all");
 
+  // Server has no demo session; render the skeleton on both sides until mounted (no hydration mismatch).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const { data: notifications = [], isLoading: loadingNotifs } =
     useNotifications();
   const { data: conversations = [], isLoading: loadingConvs } =
@@ -53,10 +56,11 @@ export function NotificationCenter() {
   const filteredNotifs = useMemo(() => {
     return notifications.filter((n) => {
       const issue = issueById[n.issue_id];
+      // Only a resolved issue counts as verified — "Yêu cầu xác minh mới" or
+      // "Đã gửi câu hỏi" notifications are NOT verifications.
       const isVerified =
-        n.title.includes("✓") ||
-        n.title.toLowerCase().includes("xác minh") ||
-        issue?.status === "resolved";
+        n.title.trim().startsWith("✓") &&
+        (!issue || issue.status === "resolved");
       if (filter === "unread") return !n.is_read;
       if (filter === "verified") return isVerified;
       if (filter === "pending") return !isVerified;
@@ -224,7 +228,7 @@ export function NotificationCenter() {
 
       {/* TAB 1: NOTIFICATIONS */}
       {activeTab === "notifications" ? (
-        loadingNotifs ? (
+        !mounted || loadingNotifs ? (
           <div className="space-y-3">
             {[1, 2, 3].map((k) => (
               <div
@@ -248,8 +252,11 @@ export function NotificationCenter() {
           <div className="space-y-3">
             {filteredNotifs.map((n) => {
               const linkedIssue = issueById[n.issue_id];
+              // A "✓" resolution notice whose issue is still resolved. A
+              // submission receipt is never shown as a verification.
               const isVerified =
-                n.title.includes("✓") || linkedIssue?.status === "resolved";
+                n.title.trim().startsWith("✓") &&
+                (!linkedIssue || linkedIssue.status === "resolved");
               const statusMeta = linkedIssue
                 ? getIssueStatusMeta(linkedIssue.status)
                 : null;

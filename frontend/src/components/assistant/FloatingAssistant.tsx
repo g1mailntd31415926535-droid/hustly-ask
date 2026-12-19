@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
@@ -8,6 +9,8 @@ import {
   Check,
   ChevronDown,
   History,
+  Inbox,
+  ListChecks,
   Minus,
   SquarePen,
   X,
@@ -15,11 +18,12 @@ import {
 import {
   DEMO_USERS,
   HACK_HUSTLY_ID,
+  MY_REQUESTS_PROMPT,
   SUGGESTED_QUESTIONS_GENERAL,
   SUGGESTED_QUESTIONS_HACK,
 } from "@/lib/constants";
 import { formatRelativeTimeVN } from "@/lib/date";
-import { cn } from "@/lib/utils";
+import { cn, getIssueStatusMeta } from "@/lib/utils";
 import { ApiError } from "@/lib/api-client";
 import {
   useCompetitions,
@@ -33,6 +37,7 @@ import {
 } from "@/hooks/use-api";
 import { useAssistantStore } from "@/store/assistant-store";
 import { useDemoStore } from "@/store/demo-store";
+import { useSessionStore } from "@/store/session-store";
 import { useToast } from "@/components/providers/ToastProvider";
 import { HustlyMark } from "@/components/layout/HustlyLogo";
 import { ErrorResponseCard, ResponseCard } from "./ResponseCard";
@@ -60,11 +65,16 @@ export function FloatingAssistant() {
   } = useAssistantStore();
 
   const demoUser = useDemoStore((s) => s.demoUser);
+  const sessionId = useSessionStore((s) => s.sessionId);
+  const isOrganizer = demoUser === "organizer";
   const { pushToast } = useToast();
 
   const [showNudge, setShowNudge] = useState(false);
   useEffect(() => {
-    if (typeof window !== "undefined" && !localStorage.getItem("hustly-ask-nudge-seen")) {
+    if (
+      typeof window !== "undefined" &&
+      !localStorage.getItem("hustly-ask-nudge-seen")
+    ) {
       const t = setTimeout(() => setShowNudge(true), 1200);
       return () => clearTimeout(t);
     }
@@ -73,6 +83,13 @@ export function FloatingAssistant() {
     setShowNudge(false);
     localStorage.setItem("hustly-ask-nudge-seen", "1");
   };
+  // Opening the assistant by any route counts as having seen the nudge.
+  useEffect(() => {
+    if (isOpen && showNudge) {
+      setShowNudge(false);
+      localStorage.setItem("hustly-ask-nudge-seen", "1");
+    }
+  }, [isOpen, showNudge]);
 
   const [input, setInput] = useState("");
   const [optimisticUserMsg, setOptimisticUserMsg] = useState<string | null>(
@@ -86,8 +103,13 @@ export function FloatingAssistant() {
   );
   const [followingIssueId, setFollowingIssueId] = useState<string | null>(null);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [showMyRequests, setShowMyRequests] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
 
@@ -105,8 +127,11 @@ export function FloatingAssistant() {
   }, [contextMenuOpen]);
 
   const { data: conversations = [] } = useConversations();
-  const { data: messages = [], isLoading: isLoadingMessages } =
-    useConversationMessages(activeConversationId);
+  const {
+    data: messages = [],
+    isLoading: isLoadingMessages,
+    error: messagesError,
+  } = useConversationMessages(activeConversationId);
   const { data: notifications = [] } = useNotifications();
   const { data: userIssues = [] } = useIssues();
   const { data: compsData } = useCompetitions({ q: "", page: 1, page_size: 25 });
@@ -120,11 +145,82 @@ export function FloatingAssistant() {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
   const selectableCompetitions = compsData?.items ?? [];
 
+  // A remembered conversation that no longer exists in this session (e.g.
+  // after Reset Demo) is dropped instead of spinning forever.
+  useEffect(() => {
+    if (
+      messagesError instanceof ApiError &&
+      (messagesError.status === 404 || messagesError.status === 403)
+    ) {
+      setActiveConversationId(null);
+    }
+  }, [messagesError, setActiveConversationId]);
+
+  // Never continue a conversation that belongs to another competition than
+  // the page/context the user is on now (no context bleed after refresh).
+  useEffect(() => {
+    if (!activeConversationId || !contextCompetitionId) return;
+    const conv = conversations.find((c) => c.id === activeConversationId);
+    if (conv && conv.competition_id && conv.competition_id !== contextCompetitionId) {
+      setActiveConversationId(null);
+    }
+  }, [activeConversationId, contextCompetitionId, conversations, setActiveConversationId]);
+
+  // Scroll to the START of the newest turn (never to the very bottom), so the
+  // first line of a long answer stays visible. Polls that do not add messages
+  // never move the scroll position.
+  const lastMessageId = messages.length
+    ? messages[messages.length - 1].id
+    : null;
+  useLayoutEffect(() => {
+    if (!isOpen || showHistory) return;
+    const target = lastMessageRef.current;
+    const body = scrollBodyRef.current;
+    if (!body) return;
+    if (!target) {
+      body.scrollTo({ top: 0 });
+      return;
+    }
+    const top =
+      target.getBoundingClientRect().top -
+      body.getBoundingClientRect().top +
+      body.scrollTop -
+      8;
+    body.scrollTo({ top: Math.max(0, top) });
+  }, [isOpen, showHistory, lastMessageId, optimisticUserMsg, failedAttempt]);
+
+  // Focus management: composer on open, launcher on close; Escape closes.
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      wasOpenRef.current = true;
+      const t = setTimeout(() => textareaRef.current?.focus(), 60);
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          const dialogOpen = document.querySelector('[aria-modal="true"]');
+          if (!dialogOpen) closeAssistant();
+        }
+      };
+      document.addEventListener("keydown", onKey);
+      return () => {
+        clearTimeout(t);
+        document.removeEventListener("keydown", onKey);
+      };
     }
-  }, [isOpen, messages.length, optimisticUserMsg, failedAttempt]);
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [isOpen, closeAssistant]);
+
+  // Tell the user when the server is slow instead of an endless spinner.
+  useEffect(() => {
+    if (!sendChat.isPending) {
+      setIsSlow(false);
+      return;
+    }
+    const t = setTimeout(() => setIsSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [sendChat.isPending]);
 
   useEffect(() => {
     if (isOpen && draftPrompt) {
@@ -135,17 +231,20 @@ export function FloatingAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, draftPrompt]);
 
+  // Role / session switch: the store already swapped the conversation; only
+  // local, unsent UI state has to go.
   useEffect(() => {
-    setActiveConversationId(null);
     setOptimisticUserMsg(null);
     setFailedAttempt(null);
-  }, [demoUser, setActiveConversationId]);
+    setShowMyRequests(false);
+  }, [demoUser, sessionId]);
 
   async function handleSend(rawText?: string) {
     const text = (rawText ?? input).trim();
     if (!text || sendChat.isPending) return;
 
     setFailedAttempt(null);
+    setShowMyRequests(false);
     setOptimisticUserMsg(text);
     setInput("");
 
@@ -174,8 +273,11 @@ export function FloatingAssistant() {
       const created = await createIssue.mutateAsync(messageId);
       pushToast({
         tone: "success",
-        title: "Đã gửi yêu cầu xác minh tới BTC",
-        description: `Vấn đề "${created.title}" đã vào AI Inbox của Ban Tổ Chức.`,
+        title:
+          created.unique_user_count > 1
+            ? "Đã thêm câu hỏi của bạn vào nhóm đang chờ BTC"
+            : "Đã gửi câu hỏi tới BTC",
+        description: `Trạng thái: ${getIssueStatusMeta(created.status).label} · ${created.unique_user_count} người đã hỏi · ${created.follower_count} người theo dõi. Bạn sẽ nhận thông báo khi BTC trả lời.`,
       });
     } catch (err) {
       pushToast({
@@ -197,8 +299,8 @@ export function FloatingAssistant() {
       const updated = await followIssue.mutateAsync(issueId);
       pushToast({
         tone: "success",
-        title: "Đang theo dõi tiến trình xác minh",
-        description: `Bạn nằm trong số ${updated.follower_count} người nhận thông báo khi BTC trả lời.`,
+        title: "Đã đăng ký nhận thông báo",
+        description: `Câu hỏi của bạn không được thêm vào nhóm. Bạn là một trong ${updated.follower_count} người sẽ nhận thông báo khi BTC trả lời.`,
       });
     } catch (err) {
       pushToast({
@@ -222,9 +324,11 @@ export function FloatingAssistant() {
   };
 
   const isHackContext = contextCompetitionId === HACK_HUSTLY_ID;
-  const welcomeCopy = contextCompetitionName
-    ? `Chào bạn! Mình có thể giúp bạn tìm hiểu thông tin về ${contextCompetitionName} hoặc kiểm tra những điều bạn chưa chắc chắn.`
-    : "Chào bạn! Mình là Hustly Ask, trợ lý AI đi cùng bạn trên hustlyspace. Mới vào chưa biết gì cũng không sao: mình có thể gợi ý cuộc thi hợp với bạn, đánh giá cái nào đáng tham gia, chỉ cách tìm đồng đội và trả lời mọi câu hỏi về cuộc thi.";
+  const welcomeCopy = isOrganizer
+    ? "Bạn đang ở vai BTC (mô phỏng). Câu hỏi của thí sinh được gom nhóm trong AI Inbox để BTC trả lời một lần cho nhiều người."
+    : contextCompetitionName
+    ? `Chào bạn! Mình trả lời câu hỏi về ${contextCompetitionName} dựa trên trang cuộc thi, booklet và thông báo của BTC, luôn kèm nguồn. Điều gì chưa có nguồn, mình sẽ nói rõ và giúp bạn gửi câu hỏi tới BTC.`
+    : "Chào bạn! Mình là Hustly Ask. Mình giúp bạn hiểu thể lệ, hạn nộp, đội thi của các cuộc thi trên Hustly dựa trên thông tin đã công bố, luôn kèm nguồn. Điều gì chưa có nguồn, mình sẽ nói rõ thay vì đoán.";
 
   const suggestedQuestions = isHackContext
     ? SUGGESTED_QUESTIONS_HACK
@@ -235,6 +339,8 @@ export function FloatingAssistant() {
         `${contextCompetitionName} có những vòng thi nào?`,
       ]
     : SUGGESTED_QUESTIONS_GENERAL;
+
+  const myRequests = isOrganizer ? [] : userIssues;
 
   const userProfile = DEMO_USERS[demoUser];
 
@@ -266,7 +372,7 @@ export function FloatingAssistant() {
                 // Mobile bottom sheet
                 "inset-x-0 bottom-0 h-[86dvh] rounded-t-2xl",
                 // Desktop panel (416px wide, compact & unobtrusive)
-                "sm:inset-auto sm:bottom-24 sm:right-5 sm:h-[min(640px,calc(100dvh-124px))] sm:w-[416px] sm:rounded-2xl"
+                "sm:inset-auto sm:bottom-24 sm:right-5 sm:h-[min(640px,calc(100dvh-160px))] sm:w-[416px] sm:rounded-2xl"
               )}
             >
               {/* Compact Native Header */}
@@ -378,6 +484,27 @@ export function FloatingAssistant() {
 
                   {/* Minimal Icon Controls */}
                   <div className="flex items-center gap-0.5">
+                    {!isOrganizer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowHistory(false);
+                          setShowMyRequests((v) => !v);
+                        }}
+                        title="Câu hỏi đã gửi BTC"
+                        aria-label="Câu hỏi đã gửi BTC"
+                        aria-pressed={showMyRequests}
+                        className={cn(
+                          "relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white",
+                          showMyRequests && "bg-white/[0.1] text-white"
+                        )}
+                      >
+                        <ListChecks className="h-4 w-4" />
+                        {myRequests.length > 0 && (
+                          <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-sky-400" />
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setShowHistory(!showHistory)}
@@ -396,6 +523,7 @@ export function FloatingAssistant() {
                         startNewConversation();
                         setFailedAttempt(null);
                         setOptimisticUserMsg(null);
+                        setShowMyRequests(false);
                       }}
                       title="Hội thoại mới"
                       aria-label="Hội thoại mới"
@@ -418,7 +546,12 @@ export function FloatingAssistant() {
               </header>
 
               {/* Conversation Body OR History Drawer */}
-              <div className="relative flex-1 overflow-y-auto px-4 py-4">
+              <div
+                ref={scrollBodyRef}
+                tabIndex={0}
+                aria-label="Nội dung hội thoại Hustly Ask"
+                className="relative flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/25"
+              >
                 {showHistory ? (
                   <div>
                     <div className="mb-3 flex items-center justify-between">
@@ -492,33 +625,56 @@ export function FloatingAssistant() {
                   </div>
                 ) : (
                   <div className="space-y-4">
+                    {showMyRequests && (
+                      <MyRequestsPanel
+                        issues={myRequests}
+                        onClose={() => setShowMyRequests(false)}
+                      />
+                    )}
+
                     {/* Clean Editorial Welcome & Suggested Prompts List */}
                     {messages.length === 0 &&
                       !optimisticUserMsg &&
-                      !isLoadingMessages && (
+                      !isLoadingMessages &&
+                      !showMyRequests && (
                         <div className="space-y-5 pt-1">
                           <p className="text-[14px] leading-[1.65] text-zinc-200">
                             {welcomeCopy}
                           </p>
 
-                          <div>
-                            <p className="mb-1.5 text-[11.5px] font-medium text-zinc-500">
-                              Câu hỏi thường gặp
-                            </p>
-                            <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
-                              {suggestedQuestions.map((q) => (
-                                <button
-                                  key={q}
-                                  type="button"
-                                  onClick={() => void handleSend(q)}
-                                  className="group flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13px] text-zinc-300 transition-colors hover:text-white"
-                                >
-                                  <span className="leading-snug">{q}</span>
-                                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-300" />
-                                </button>
-                              ))}
+                          {isOrganizer ? (
+                            <Link
+                              href="/organizer"
+                              onClick={closeAssistant}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:opacity-90"
+                            >
+                              <Inbox className="h-3.5 w-3.5" />
+                              <span>Mở AI Inbox</span>
+                            </Link>
+                          ) : (
+                            <div>
+                              <p className="mb-1.5 text-[11.5px] font-medium text-zinc-500">
+                                Người mới hay hỏi
+                              </p>
+                              <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
+                                {suggestedQuestions.map((q) => (
+                                  <button
+                                    key={q}
+                                    type="button"
+                                    onClick={() =>
+                                      q === MY_REQUESTS_PROMPT
+                                        ? setShowMyRequests(true)
+                                        : void handleSend(q)
+                                    }
+                                    className="group flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13px] text-zinc-300 transition-colors hover:text-white"
+                                  >
+                                    <span className="leading-snug">{q}</span>
+                                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-300" />
+                                  </button>
+                                ))}
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       )}
 
@@ -529,9 +685,16 @@ export function FloatingAssistant() {
                     )}
 
                     {/* Message Stream */}
-                    {messages.map((msg) => (
+                    {messages.map((msg, idx) => (
                       <div
                         key={msg.id}
+                        ref={
+                          idx === messages.length - 1 &&
+                          !optimisticUserMsg &&
+                          !failedAttempt
+                            ? lastMessageRef
+                            : undefined
+                        }
                         className={cn(
                           "flex flex-col",
                           msg.role === "user" ? "items-end" : "items-start"
@@ -554,6 +717,8 @@ export function FloatingAssistant() {
                               onSelectCompetition={(id, name) =>
                                 setContextCompetition(id, name)
                               }
+                              onAskFollowUp={(q) => void handleSend(q)}
+                              canAct={!isOrganizer}
                               isFollowing={
                                 demoUser !== "organizer" &&
                                 Boolean(
@@ -579,7 +744,7 @@ export function FloatingAssistant() {
 
                     {/* Optimistic User Turn + Restraint Monochrome Loading Line */}
                     {optimisticUserMsg && (
-                      <>
+                      <div ref={lastMessageRef} className="space-y-3">
                         <div className="flex justify-end">
                           <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-white px-3.5 py-2 text-[13px] font-medium leading-[1.5] text-[#111318]">
                             {optimisticUserMsg}
@@ -587,22 +752,26 @@ export function FloatingAssistant() {
                         </div>
                         <div className="flex items-center gap-2 py-1 text-xs text-zinc-400">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-400" />
-                          <span>Đang đối chiếu nguồn tài liệu...</span>
+                          <span aria-live="polite">
+                            {isSlow
+                              ? "Máy chủ đang phản hồi chậm (có thể đang khởi động lại). Mình sẽ dừng chờ sau 35 giây và cho bạn thử lại."
+                              : "Đang đối chiếu nguồn tài liệu..."}
+                          </span>
                         </div>
-                      </>
+                      </div>
                     )}
 
                     {/* Error Card */}
                     {failedAttempt && (
+                      <div ref={lastMessageRef}>
                       <ErrorResponseCard
                         errorMessage={failedAttempt.errorMessage}
                         failedPrompt={failedAttempt.prompt}
                         isRetrying={sendChat.isPending}
                         onRetry={(p) => void handleSend(p)}
                       />
+                      </div>
                     )}
-
-                    <div ref={messagesEndRef} />
                   </div>
                 )}
               </div>
@@ -622,7 +791,11 @@ export function FloatingAssistant() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Hỏi về hạn nộp, thể lệ, đội thi..."
+                    placeholder={
+                      isOrganizer
+                        ? "Thử hỏi như thí sinh (vai BTC)..."
+                        : "Hỏi về hạn nộp, hồ sơ, đội thi..."
+                    }
                     aria-label="Nhập câu hỏi cho Hustly Ask"
                     className="max-h-24 flex-1 resize-none bg-transparent py-0.5 text-[13px] leading-snug text-white outline-none placeholder:text-zinc-500"
                   />
@@ -642,7 +815,7 @@ export function FloatingAssistant() {
       </AnimatePresence>
 
       {/* First-visit nudge so newcomers know the AI guide is there */}
-      {!isOpen && showNudge && (
+      {!isOpen && showNudge && !isOrganizer && (
         <div className="fixed bottom-[86px] right-5 z-50 max-w-[250px] rounded-2xl border border-white/15 bg-[#101216] p-3 pr-7 text-[13px] leading-snug text-zinc-200 shadow-[0_8px_28px_rgba(0,0,0,0.6)]">
           <button
             type="button"
@@ -660,13 +833,14 @@ export function FloatingAssistant() {
               toggleAssistant();
             }}
           >
-            👋 Mới đến hustlyspace? Hỏi mình bất cứ điều gì: cuộc thi nào hợp với bạn, tìm đồng đội ở đâu, giải thưởng ra sao…
+            👋 Mới đến? Hỏi mình về thể lệ, hạn nộp, đội thi bằng lời của bạn. Mình trả lời kèm nguồn, chỗ nào chưa rõ sẽ giúp bạn hỏi BTC.
           </button>
         </div>
       )}
 
       {/* Sculptural Matte Obsidian Launcher matching native Hustlyspace button (12_your_competition.png) */}
       <motion.button
+        ref={launcherRef}
         type="button"
         onClick={toggleAssistant}
         whileHover={{ scale: 1.04 }}
@@ -698,5 +872,74 @@ export function FloatingAssistant() {
         ) : null}
       </motion.button>
     </>
+  );
+}
+
+function MyRequestsPanel({
+  issues,
+  onClose,
+}: {
+  issues: import("@/types/api").Issue[];
+  onClose: () => void;
+}) {
+  const open = issues.filter(
+    (i) => i.status === "pending" || i.status === "under_review"
+  );
+  return (
+    <section
+      aria-label="Câu hỏi đã gửi BTC"
+      className="rounded-xl border border-white/[0.1] bg-[#181b20] p-3.5 text-[12.5px]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-zinc-200">
+          {issues.length === 0
+            ? "Bạn chưa gửi câu hỏi nào tới BTC"
+            : `Bạn đang theo dõi ${issues.length} yêu cầu · ${open.length} đang mở`}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-[11px] text-zinc-400 hover:text-white"
+        >
+          Đóng
+        </button>
+      </div>
+      {issues.length === 0 ? (
+        <p className="mt-1.5 leading-relaxed text-zinc-400">
+          Chưa có yêu cầu đang mở. Khi câu trả lời ghi “Chưa đủ thông tin” hoặc
+          “Thông tin chưa thống nhất”, bấm nút gửi BTC ngay dưới câu trả lời.
+        </p>
+      ) : (
+        <ul className="mt-2 divide-y divide-white/[0.06]">
+          {issues.map((i) => {
+            const meta = getIssueStatusMeta(i.status);
+            return (
+              <li key={i.id} className="py-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 leading-snug text-zinc-200">
+                    {i.scope_label ? (
+                      <span className="text-zinc-400">{i.scope_label}: </span>
+                    ) : null}
+                    {i.title}
+                  </p>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
+                      meta.badgeClass
+                    )}
+                  >
+                    {meta.label}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] tabular-nums text-zinc-500">
+                  {i.unique_user_count} người đã hỏi · {i.follower_count} người
+                  theo dõi · cập nhật {formatRelativeTimeVN(i.updated_at)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

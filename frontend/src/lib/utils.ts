@@ -185,12 +185,12 @@ export function getIssueStatusMeta(status: string): {
   switch (status) {
     case "pending":
       return {
-        label: "Chờ BTC xác minh",
+        label: "Đã gửi",
         badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/35",
       };
     case "under_review":
       return {
-        label: "Đang xem xét",
+        label: "BTC đang xem",
         badgeClass: "bg-blue-500/15 text-blue-300 border-blue-500/35",
       };
     case "resolved":
@@ -200,8 +200,14 @@ export function getIssueStatusMeta(status: string): {
       };
     case "rejected":
       return {
-        label: "Đã từ chối",
+        label: "BTC đã từ chối",
         badgeClass: "bg-rose-500/15 text-rose-300 border-rose-500/35",
+      };
+    case "stale":
+    case "needs_recheck":
+      return {
+        label: "Cần kiểm tra lại",
+        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/35",
       };
     default:
       return {

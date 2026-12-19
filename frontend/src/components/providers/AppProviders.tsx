@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { USE_MOCKS } from "@/lib/constants";
 import { setApiDemoUser } from "@/lib/api-client";
 import { useDemoStore } from "@/store/demo-store";
+import { useSessionStore } from "@/store/session-store";
+import { useAssistantStore } from "@/store/assistant-store";
 import { ToastProvider } from "./ToastProvider";
 import { FloatingAssistant } from "@/components/assistant/FloatingAssistant";
 
@@ -14,14 +16,23 @@ async function ensureMswStarted(): Promise<void> {
   if (!USE_MOCKS || typeof window === "undefined") return;
   if (!mswStartPromise) {
     mswStartPromise = (async () => {
-      const { worker } = await import("@/mocks/browser");
-      await worker.start({
-        onUnhandledFrame: "bypass",
-        serviceWorker: {
-          url: "/mockServiceWorker.js",
-        },
-        quiet: true,
-      });
+      try {
+        const { worker } = await import("@/mocks/browser");
+        await worker.start({
+          onUnhandledFrame: "bypass",
+          serviceWorker: {
+            url: "/mockServiceWorker.js",
+          },
+          quiet: true,
+        });
+      } catch (err) {
+        console.warn(
+          "[Hustly Ask] Service Worker unavailable, using in-page mock fetch:",
+          err
+        );
+        const { installFetchFallback } = await import("@/mocks/fetch-fallback");
+        installFetchFallback();
+      }
     })();
   }
   return mswStartPromise;
@@ -43,9 +54,30 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const demoUser = useDemoStore((s) => s.demoUser);
   const [ready, setReady] = useState(!USE_MOCKS);
 
+  const sessionId = useSessionStore((s) => s.sessionId);
+  const switchScope = useAssistantStore((s) => s.switchScope);
+
   useEffect(() => {
     setApiDemoUser(demoUser);
   }, [demoUser]);
+
+  // Bind the assistant's active conversation to the current (session, role).
+  useEffect(() => {
+    if (sessionId) switchScope(`${sessionId}:${demoUser}`);
+  }, [sessionId, demoUser, switchScope]);
+
+  // When the session changes (new demo run here or in another tab), drop every
+  // cached session-scoped query of the previous session.
+  const prevSessionRef = React.useRef(sessionId);
+  useEffect(() => {
+    const prev = prevSessionRef.current;
+    prevSessionRef.current = sessionId;
+    if (prev && prev !== sessionId) {
+      queryClient.removeQueries({
+        predicate: (q) => q.queryKey[1] === prev,
+      });
+    }
+  }, [sessionId, queryClient]);
 
   useEffect(() => {
     if (!USE_MOCKS) {

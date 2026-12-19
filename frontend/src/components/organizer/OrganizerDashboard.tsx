@@ -402,6 +402,53 @@ export function OrganizerDashboard() {
               </div>
               <div className="h-[540px] animate-pulse rounded-2xl border border-border bg-card" />
             </div>
+          ) : allIssues.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+              <div className="flex items-center gap-2">
+                <Inbox className="h-5 w-5 text-zinc-400" />
+                <p className="text-base font-bold text-white">
+                  Chưa có yêu cầu đang mở trong lượt demo này
+                </p>
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">
+                Thử nhanh trong 3 bước (chuyển vai ở thanh trên cùng):
+              </p>
+              <ol className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    1 · Participant B
+                  </p>
+                  <p className="mt-1 text-zinc-200">
+                    Mở trang HACK@HUSTLY, hỏi “Em phải nộp những gì?” rồi bấm{" "}
+                    <strong>Yêu cầu BTC xác minh</strong>.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    2 · Participant A
+                  </p>
+                  <p className="mt-1 text-zinc-200">
+                    Hỏi cùng ý bằng cách khác, bấm{" "}
+                    <strong>Thêm câu hỏi của tôi vào nhóm &amp; theo dõi</strong>.
+                  </p>
+                </li>
+                <li className="rounded-xl border border-white/10 bg-[#14171f] p-3.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    3 · Organizer
+                  </p>
+                  <p className="mt-1 text-zinc-200">
+                    Quay lại đây: 1 việc, 2 người. Sửa câu trả lời gợi ý, xem
+                    trước số người nhận rồi duyệt.
+                  </p>
+                </li>
+              </ol>
+              <Link
+                href={`/competitions/${HACK_HUSTLY_ID}`}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#14161a] hover:opacity-90"
+              >
+                Mở trang HACK@HUSTLY
+              </Link>
+            </div>
           ) : filteredIssues.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-12 text-center">
               <Inbox className="mx-auto mb-3 h-10 w-10 text-zinc-500" />
@@ -409,8 +456,7 @@ export function OrganizerDashboard() {
                 Không có yêu cầu nào khớp bộ lọc
               </p>
               <p className="mt-1 text-xs text-zinc-400">
-                Thử đặt câu hỏi về hạn nộp bài trên HACK@HUSTLY để tạo yêu cầu
-                xác minh mới, hoặc xóa bộ lọc hiện tại.
+                Xóa bộ lọc hoặc từ khóa tìm kiếm để xem lại các yêu cầu.
               </p>
             </div>
           ) : (

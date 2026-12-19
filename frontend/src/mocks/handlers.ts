@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from "msw";
 import { API_BASE_URL } from "@/lib/constants";
+import { DEMO_SESSION_PATTERN } from "@/lib/demo-session";
 import type {
   ChatRequestBody,
   CreateIssueRequestBody,
@@ -7,7 +8,7 @@ import type {
   RejectIssueBody,
   ResolveIssueBody,
 } from "@/types/api";
-import { mockStore } from "./storage";
+import { mockStore, type MockCtx } from "./storage";
 
 const base = API_BASE_URL.replace(/\/$/, "");
 
@@ -27,23 +28,62 @@ function errorJson(status: number, code: string, message: string) {
   return HttpResponse.json({ error: { code, message } }, { status });
 }
 
-export const handlers = [
-  // GET /health
-  http.get(`${base}/health`, async () => {
-    return HttpResponse.json({ status: "ok" });
-  }),
+/** CONTRACT_V2 §1: missing header → "legacy"; malformed → 400 invalid_session. */
+function getCtx(request: Request): MockCtx | Response {
+  const raw = request.headers.get("X-Demo-Session");
+  if (raw === null || raw === "") {
+    return { session: "legacy", user: getDemoUser(request) };
+  }
+  if (!DEMO_SESSION_PATTERN.test(raw)) {
+    return errorJson(400, "invalid_session", "Mã phiên demo không hợp lệ.");
+  }
+  return { session: raw, user: getDemoUser(request) };
+}
 
-  // GET /competitions?q=&page=1&page_size=10
+function withCtx(
+  request: Request,
+  fn: (ctx: MockCtx) => Response | Promise<Response>
+) {
+  const ctx = getCtx(request);
+  if (ctx instanceof Response) return ctx;
+  return fn(ctx);
+}
+
+function result<T>(
+  r: { error?: { status: number; code: string; message: string }; data?: T },
+  okStatus = 200
+) {
+  if (r.error) return errorJson(r.error.status, r.error.code, r.error.message);
+  return HttpResponse.json(r.data as object, { status: okStatus });
+}
+
+export const handlers = [
+  http.get(`${base}/health`, async () => HttpResponse.json({ status: "ok" })),
+
   http.get(`${base}/competitions`, async ({ request }) => {
     await delay(120);
     const url = new URL(request.url);
-    const q = url.searchParams.get("q") || "";
-    const page = Number(url.searchParams.get("page") || "1");
-    const pageSize = Number(url.searchParams.get("page_size") || "10");
-    return HttpResponse.json(mockStore.listCompetitions(q, page, pageSize));
+    return HttpResponse.json(
+      mockStore.listCompetitions(
+        url.searchParams.get("q") || "",
+        Number(url.searchParams.get("page") || "1"),
+        Number(url.searchParams.get("page_size") || "10")
+      )
+    );
   }),
 
-  // GET /competitions/{competition_id}
+  http.get(
+    `${base}/competitions/:competition_id/corrections`,
+    async ({ request, params }) => {
+      await delay(80);
+      return withCtx(request, (ctx) =>
+        HttpResponse.json(
+          mockStore.listCorrections(ctx, String(params.competition_id))
+        )
+      );
+    }
+  ),
+
   http.get(`${base}/competitions/:competition_id`, async ({ params }) => {
     await delay(100);
     const comp = mockStore.getCompetition(String(params.competition_id));
@@ -53,176 +93,147 @@ export const handlers = [
     return HttpResponse.json(comp);
   }),
 
-  // POST /chat
   http.post(`${base}/chat`, async ({ request }) => {
-    await delay(550);
-    const user = getDemoUser(request);
     const body = (await request.json()) as ChatRequestBody;
-    const result = mockStore.sendChat(user, body);
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
+    // "mock cham" simulates a backend that never answers in time, to exercise
+    // the client-side timeout + retry path.
+    if (body.message.toLowerCase().includes("mock cham")) {
+      await delay(60_000);
+    } else {
+      await delay(550);
     }
-    return HttpResponse.json(result.data);
+    return withCtx(request, (ctx) => result(mockStore.sendChat(ctx, body)));
   }),
 
-  // GET /conversations
   http.get(`${base}/conversations`, async ({ request }) => {
     await delay(80);
-    const user = getDemoUser(request);
-    return HttpResponse.json(mockStore.listConversations(user));
+    return withCtx(request, (ctx) =>
+      HttpResponse.json(mockStore.listConversations(ctx))
+    );
   }),
 
-  // GET /conversations/{conversation_id}
   http.get(
     `${base}/conversations/:conversation_id`,
     async ({ request, params }) => {
       await delay(80);
-      const user = getDemoUser(request);
-      const messages = mockStore.getConversationMessages(
-        user,
-        String(params.conversation_id)
-      );
-      if (!messages) {
-        return errorJson(
-          404,
-          "CONVERSATION_NOT_FOUND",
-          "Không tìm thấy lịch sử hội thoại."
+      return withCtx(request, (ctx) => {
+        const messages = mockStore.getConversationMessages(
+          ctx,
+          String(params.conversation_id)
         );
-      }
-      return HttpResponse.json(messages);
+        if (!messages) {
+          return errorJson(
+            404,
+            "CONVERSATION_NOT_FOUND",
+            "Không tìm thấy lịch sử hội thoại."
+          );
+        }
+        return HttpResponse.json(messages);
+      });
     }
   ),
 
-  // POST /issues
   http.post(`${base}/issues`, async ({ request }) => {
     await delay(280);
-    const user = getDemoUser(request);
     const body = (await request.json()) as CreateIssueRequestBody;
-    const result = mockStore.createIssueFromMessage(user, body.message_id);
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
-    }
-    return HttpResponse.json(result.data, { status: 201 });
+    return withCtx(request, (ctx) =>
+      result(mockStore.createIssueFromMessage(ctx, body.message_id), 201)
+    );
   }),
 
-  // GET /issues?competition_id=&status=
   http.get(`${base}/issues`, async ({ request }) => {
     await delay(100);
     const url = new URL(request.url);
-    const competitionId = url.searchParams.get("competition_id") || "";
-    const status = url.searchParams.get("status") || "";
-    return HttpResponse.json(mockStore.listIssues(competitionId, status));
+    return withCtx(request, (ctx) =>
+      HttpResponse.json(
+        mockStore.listIssues(
+          ctx,
+          url.searchParams.get("competition_id") || "",
+          url.searchParams.get("status") || ""
+        )
+      )
+    );
   }),
 
-  // GET /issues/{issue_id}
-  http.get(`${base}/issues/:issue_id`, async ({ params }) => {
+  http.get(`${base}/issues/:issue_id`, async ({ request, params }) => {
     await delay(80);
-    const issue = mockStore.getIssue(String(params.issue_id));
-    if (!issue) {
-      return errorJson(404, "ISSUE_NOT_FOUND", "Không tìm thấy vấn đề này.");
-    }
-    return HttpResponse.json(issue);
+    return withCtx(request, (ctx) => {
+      const issue = mockStore.getIssue(ctx, String(params.issue_id));
+      if (!issue) {
+        return errorJson(404, "ISSUE_NOT_FOUND", "Không tìm thấy vấn đề này.");
+      }
+      return HttpResponse.json(issue);
+    });
   }),
 
-  // POST /issues/{issue_id}/follow
   http.post(`${base}/issues/:issue_id/follow`, async ({ request, params }) => {
     await delay(200);
-    const user = getDemoUser(request);
-    const result = mockStore.followIssue(user, String(params.issue_id));
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
-    }
-    return HttpResponse.json(result.data);
+    return withCtx(request, (ctx) =>
+      result(mockStore.followIssue(ctx, String(params.issue_id)))
+    );
   }),
 
-  // PATCH /issues/{issue_id}/status
-  http.patch(`${base}/issues/:issue_id/status`, async ({ params }) => {
+  http.patch(`${base}/issues/:issue_id/status`, async ({ request, params }) => {
     await delay(220);
-    const result = mockStore.markUnderReview(String(params.issue_id));
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
-    }
-    return HttpResponse.json(result.data);
+    return withCtx(request, (ctx) =>
+      result(mockStore.markUnderReview(ctx, String(params.issue_id)))
+    );
   }),
 
-  // POST /issues/{issue_id}/resolve
   http.post(`${base}/issues/:issue_id/resolve`, async ({ request, params }) => {
     await delay(320);
     const body = (await request.json()) as ResolveIssueBody;
-    const result = mockStore.resolveIssue(String(params.issue_id), body);
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
-    }
-    return HttpResponse.json(result.data);
+    return withCtx(request, (ctx) =>
+      result(mockStore.resolveIssue(ctx, String(params.issue_id), body))
+    );
   }),
 
-  // POST /issues/{issue_id}/reject
   http.post(`${base}/issues/:issue_id/reject`, async ({ request, params }) => {
     await delay(260);
     const body = (await request.json()) as RejectIssueBody;
-    const result = mockStore.rejectIssue(String(params.issue_id), body.reason);
-    if (result.error) {
-      return errorJson(
-        result.error.status,
-        result.error.code,
-        result.error.message
-      );
-    }
-    return HttpResponse.json(result.data);
+    return withCtx(request, (ctx) =>
+      result(mockStore.rejectIssue(ctx, String(params.issue_id), body.reason))
+    );
   }),
 
-  // GET /notifications
   http.get(`${base}/notifications`, async ({ request }) => {
     await delay(80);
-    const user = getDemoUser(request);
-    return HttpResponse.json(mockStore.listNotifications(user));
+    return withCtx(request, (ctx) =>
+      HttpResponse.json(mockStore.listNotifications(ctx))
+    );
   }),
 
-  // PATCH /notifications/{notification_id}/read
   http.patch(
     `${base}/notifications/:notification_id/read`,
     async ({ request, params }) => {
       await delay(100);
-      const user = getDemoUser(request);
-      const updated = mockStore.markNotificationRead(
-        user,
-        String(params.notification_id)
-      );
-      if (!updated) {
-        return errorJson(
-          404,
-          "NOTIFICATION_NOT_FOUND",
-          "Không tìm thấy thông báo."
+      return withCtx(request, (ctx) => {
+        const updated = mockStore.markNotificationRead(
+          ctx,
+          String(params.notification_id)
         );
-      }
-      return HttpResponse.json(updated);
+        if (!updated) {
+          return errorJson(404, "NOTIFICATION_NOT_FOUND", "Không tìm thấy thông báo.");
+        }
+        return HttpResponse.json(updated);
+      });
     }
   ),
 
-  // POST /demo/reset
-  http.post(`${base}/demo/reset`, async () => {
+  http.post(`${base}/demo/session`, async () => {
+    await delay(120);
+    return HttpResponse.json({ session_id: mockStore.createSessionId() });
+  }),
+
+  // Resets ONLY the caller's session; legacy (no header) is refused.
+  http.post(`${base}/demo/reset`, async ({ request }) => {
     await delay(180);
-    mockStore.reset();
-    return HttpResponse.json({ ok: true });
+    return withCtx(request, (ctx) => {
+      if (ctx.session === "legacy") {
+        return errorJson(400, "session_required", "Cần mã phiên demo để reset.");
+      }
+      mockStore.reset(ctx.session);
+      return HttpResponse.json({ ok: true });
+    });
   }),
 ];

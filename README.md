@@ -98,41 +98,47 @@ NEXT_PUBLIC_USE_MOCKS=false
 
 ---
 
-## 4. End-to-End 15-Step Demo Flow
+## 4. Phiên giám khảo, nguồn Final và luồng demo
 
-1. Open [http://localhost:3000](http://localhost:3000) as **Participant A** and open **HACK@HUSTLY** (`/competitions/1bc0393a-5b01-4608-9a4d-13d2ec9d479e` or `/c/6Egf9ne6yu`).
-2. Click the circular **Hustly Ask** button at the bottom-right.
-3. Ask: *"Hạn nộp bài là khi nào?"*
-4. Hustly Ask detects the real discrepancy between **21:00 ngày 19/12/2026** (Build Phase settings & BTC update) and **23:59 ngày 19/12/2026** (Booklet tr. 6 & tr. 10) and presents both conflicting sources side-by-side.
-5. Click **"Yêu cầu BTC xác minh"** (`POST /api/v1/issues`). The message updates to `pending_verification` with a 4-step progress tracker.
-6. Switch the top prototype bar role to **Participant B**, open Hustly Ask, and ask with different wording: *"22h nộp bài có còn được không?"* (or *"Tại sao deadline trong booklet và website khác nhau?"*).
-7. Hustly Ask recognizes the open issue (`pending_verification`); click **"Tham gia & Theo dõi"** (`POST /api/v1/issues/{id}/follow`).
-8. Switch to **Organizer** and open **AI Inbox** (`/organizer`). Verify there is **1 aggregated issue** with **2 unique users**, **2 followers**, and both participants' anonymized questions alongside Source A vs Source B.
-9. Optionally click **"Đánh dấu đang xem xét"** (`PATCH /api/v1/issues/{id}/status`), review or edit the official answer (avoid pasting raw URLs/emails/phone numbers per PII protection), and click **"Công bố câu trả lời (2 người nhận)"**.
-10. Confirm the modal (`"Bạn sắp gửi câu trả lời chính thức tới 2 người đang theo dõi vấn đề này."`) and publish (`POST /api/v1/issues/{id}/resolve`).
-11. Switch to **Participant A** and **Participant B** — both receive unread notifications in the Navbar bell and `/notifications` (auto-polled every 5s), and their conversation histories update automatically to `verified`.
-12. Ask *"When is the submission deadline?"* in a new conversation — Hustly Ask immediately returns the **VERIFIED** official answer with previous conflicting sources preserved underneath.
-13. Ask an unrelated question (e.g. *"Hạn đăng ký là khi nào?"* → `20:00 ngày 13/12/2026`, or *"Giám khảo chấm điểm theo tiêu chí nào?"* → `25% Tính thực tế...`, or *"Diễn giả là ai?"* → `insufficient_information`) and confirm it stays completely independent.
+### Phiên demo (mỗi người thử một không gian riêng)
+- Lần đầu mở web, frontend tự tạo một **lượt demo** (`X-Demo-Session`, lưu ở localStorage `hustly-demo-session`). Ba vai Participant A, Participant B, Organizer dùng chung lượt đó nhưng có lịch sử chat và thông báo riêng.
+- Backend tách theo lượt: hội thoại, yêu cầu xác minh, người theo dõi, quyết định BTC, thông báo, đính chính. Dữ liệu cuộc thi dùng chung, chỉ đọc. Request không có header thuộc namespace `legacy`.
+- **Lượt demo mới**: tạo lượt trống. **Reset Demo**: có xác nhận, chỉ xóa lượt hiện tại.
+- Các tab cùng một trình duyệt dùng chung lượt demo. Muốn hai lượt độc lập thì dùng hai profile hoặc hai trình duyệt khác nhau.
+- Session id không phải là xác thực: ai biết id thì xem được lượt đó. Vai A/B/BTC là vai mô phỏng.
 
-Use **Reset Demo** in the top bar anytime to restore a clean database state (`POST /api/v1/demo/reset`).
+### Nguồn HACK@HUSTLY
+- `backend/data/public.json`: snapshot công khai đã làm sạch (204 cuộc thi). Chỉ HACK@HUSTLY có booklet và updates.
+- `backend/data/hack_final_manual.json`: **dữ kiện đối chiếu thủ công** từ Booklet Final và thông báo IMPORTANT DATES 17/12. Đây không phải trích nguyên văn PDF.
+  - Hạn nộp bài: 21:00 19/12/2026 (giờ VN). Bản 16/12 ghi 23:59, đã được đính chính và vẫn xem lại được ở mục lịch sử.
+  - Hạn đăng ký: 20:00 13/12, khác với hạn nộp bài.
+  - Hồ sơ: thư mục Drive đúng 2 file (Founder memo tối đa 1 trang A4, video tối đa 3 phút).
+- Mô tả vòng Build Phase vẫn nhắc "pitch deck tối đa 10 slide", trái với yêu cầu 2 file. Đây là xung đột thật để BTC đối chiếu, không phải hai lựa chọn hợp lệ.
+- Thông tin tài khoản demo ở trang 12 booklet không được đưa vào chỉ mục.
 
----
+### Nhãn căn cứ
+- **Theo thông báo chính thức**: câu trả lời dựa trên nguồn của BTC đã công bố, ví dụ hạn 21:00.
+- **Đã được BTC xác minh**: chỉ hiện khi Organizer đã duyệt đúng phạm vi câu hỏi (ví dụ "Hồ sơ cần nộp (Build Phase)"), trong đúng lượt demo, và bằng chứng chưa đổi phiên bản. Câu hỏi về sửa link sau khi nộp, số slide, trừ điểm hay nộp muộn không được hưởng dấu xanh của quyết định về hồ sơ.
 
-## 5. Verification & Automated Testing
+### Luồng demo chính
+1. Mở trang HACK@HUSTLY, vai **Participant B**, bấm nút tròn Hustly Ask, hỏi *"Em phải nộp những gì?"*. Bot báo xung đột A/B (2 file hay pitch deck). Bấm **Yêu cầu BTC xác minh**, trạng thái chuyển thành "Đã gửi".
+2. Vai **Participant A**, hỏi *"Vòng Build Phase cần nộp pitch deck hay chỉ cần Founder Memo và video?"*, bấm **Thêm câu hỏi của tôi vào nhóm & theo dõi**.
+3. Vai **Organizer**, mở **AI Inbox**: 1 việc, 2 người, 2 câu. Bấm **Đánh dấu đang xem xét**, sửa câu trả lời gợi ý, bấm **Xem trước & duyệt**.
+4. A và B mỗi người nhận 1 thông báo. Hỏi lại cùng ý sẽ nhận câu trả lời "Đã được BTC xác minh". Tab Rounds hiện khối "BTC (vai mô phỏng) đã chốt".
+5. Kiểm tra chống xác minh nhầm: hỏi *"Có được nộp lại hồ sơ để sửa link Drive sau khi đã nộp lần đầu không?"*. Kết quả không có dấu xanh.
 
-### Backend Tests (52 passing)
+## 5. Kiểm thử
+
 ```bash
-cd backend
-./.venv/bin/python -m pytest -v
+cd backend && .venv/Scripts/python -m pytest -q    # regression P0 nằm ở tests/test_p0_regressions.py
+cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
+Test backend chạy với `LLM_PROVIDER=local`, đồng hồ được inject, DB tạm riêng. Thứ tự deploy: **backend trước** (CORS phải cho phép `X-Demo-Session`), sau đó mới đến frontend. Kiểm tra `/api/v1/health` có `overlays` chứa id HACK@HUSTLY.
 
-### Frontend Type-Check, Lint & Production Build
-```bash
-cd frontend
-npx tsc --noEmit
-npm run lint
-npm run build
-```
+### Giới hạn thực
+- Bộ phân loại phạm vi dựa trên quy tắc cộng gợi ý của LLM. Cách hỏi lạ có thể rơi vào "chưa đủ thông tin" nhưng không bao giờ thành "đã xác minh".
+- Render gói free ngủ khi không có truy cập. Lần đầu mở sau khi ngủ mất khoảng 30–60 giây, và dữ liệu demo có thể mất khi server khởi động lại.
+- Ngoài HACK@HUSTLY, các cuộc thi chưa kết nối BTC nên bot không nói "đã gửi BTC".
 
 ---
 

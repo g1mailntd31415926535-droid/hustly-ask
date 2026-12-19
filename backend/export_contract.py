@@ -69,7 +69,10 @@ def dump():
 
             def call(title, role, method, path, body=None):
                 r = c.request(
-                    method, "/api/v1" + path, headers={"X-Demo-User": role}, json=body
+                    method,
+                    "/api/v1" + path,
+                    headers={"X-Demo-User": role, "X-Demo-Session": "export-demo-0001"},
+                    json=body,
                 )
                 assert r.status_code == 200, r.text
                 logs.append(
@@ -100,36 +103,38 @@ def dump():
             call("detail", a, "GET", "/competitions/" + HACK)
             ask("answered", a, "Có bắt buộc code không?")
             ask("unknown", a, "Diễn giả là ai?")
-            ask("format", a, "Nộp những gì?")
-            x = ask("conflict", a, "Hạn nộp bài là khi nào?")
-            item = call("report", a, "POST", "/issues", {"message_id": x["message_id"]})
+            ask("deadline_official_notice", a, "Hạn nộp bài là khi nào?")
+            x = ask("conflict", b, "Em phải nộp những gì?")
+            item = call("report", b, "POST", "/issues", {"message_id": x["message_id"]})
             path = "/issues/" + item["id"]
-            ask("pending", b, "22h nộp bài có còn được không?")
-            call("follow", b, "POST", path + "/follow")
+            y = ask(
+                "pending",
+                a,
+                "Vòng Build Phase cần nộp pitch deck hay chỉ cần Founder Memo và video?",
+            )
+            call("follow", a, "POST", path + "/follow")
             call("inbox", o, "GET", "/issues?status=pending")
             review = call(
                 "review", o, "PATCH", path + "/status", dict(status="under_review")
             )
-            src = [
-                r["id"]
-                for r in review["sources"]
-                if r["type"] in ["settings", "update"]
-            ]
+            src = [r["id"] for r in review["sources"] if r["type"] == "booklet"][:2]
             call(
                 "publish",
                 o,
                 "POST",
                 path + "/resolve",
                 dict(
-                    official_answer="BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+                    official_answer="Bộ hồ sơ Build Phase gồm thư mục Google Drive có đúng 2 file: Founder memo và video demo. (Câu trả lời mô phỏng trong demo.)",
                     source_ids=src,
                 ),
             )
             alerts = call("notificationA", a, "GET", "/notifications")
             call("notificationB", b, "GET", "/notifications")
             call("read", a, "PATCH", "/notifications/" + alerts[0]["id"] + "/read")
-            call("history", a, "GET", "/conversations/" + x["conversation_id"])
-            ask("verified", b, "Hạn nộp chính xác là khi nào?")
+            call("history", a, "GET", "/conversations/" + y["conversation_id"])
+            ask("verified", b, "What do I need to submit?")
+            ask("not_verified_other_scope", a, "Có được nộp lại hồ sơ để sửa link Drive sau khi đã nộp lần đầu không?")
+            call("corrections", a, "GET", "/competitions/" + HACK + "/corrections")
             save("mock-data.json", logs)
 
 
