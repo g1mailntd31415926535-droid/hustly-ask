@@ -2,9 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Calendar, Globe, Sparkles, Users } from "lucide-react";
+import { Calendar, Globe, Info, Users } from "lucide-react";
 import type { Competition } from "@/types/api";
-import { HACK_HUSTLY_ID } from "@/lib/constants";
 import { formatDateRangeVN, getDeadlineBadge } from "@/lib/date";
 import {
   cn,
@@ -20,7 +19,6 @@ interface CompetitionCardProps {
 
 export function CompetitionCard({ competition }: CompetitionCardProps) {
   const openAssistant = useAssistantStore((s) => s.openAssistant);
-  const isHackHustly = competition.id === HACK_HUSTLY_ID;
   const deadline = getDeadlineBadge(
     competition.registration_deadline,
     competition.status
@@ -47,17 +45,14 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
   return (
     <article
       className={cn(
-        "group relative rounded-2xl border bg-card p-3.5 transition-all duration-200 hover:border-white/25 hover:bg-[#1e2129] hover:shadow-lg sm:p-4",
-        isHackHustly
-          ? "border-amber-500/35 ring-1 ring-amber-500/15"
-          : "border-border"
+        "group relative rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/90 p-3.5 transition-all duration-200 hover:border-white/20 hover:bg-[#1e2129] sm:p-5"
       )}
     >
-      <div className="flex gap-3.5 sm:gap-4">
+      <div className="flex gap-3.5 sm:gap-5">
         {/* Square Thumbnail */}
         <Link
           href={`/competitions/${competition.id}`}
-          className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-white/10 sm:h-[124px] sm:w-[124px]"
+          className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-white/10 sm:h-[132px] sm:w-[132px]"
         >
           <CompetitionImage
             id={competition.id}
@@ -76,13 +71,13 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
                 href={`/competitions/${competition.id}`}
                 className="min-w-0 flex-1"
               >
-                <h3 className="line-clamp-1 text-[15px] font-bold leading-snug text-white transition-colors group-hover:text-blue-400 sm:text-[17px]">
+                <h3 className="line-clamp-1 text-[16px] font-bold leading-snug text-white transition-colors group-hover:text-blue-400 sm:text-[21px]">
                   {competition.name}
                 </h3>
               </Link>
               <span
                 className={cn(
-                  "shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold leading-tight",
+                  "shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-bold leading-tight",
                   getStatusBadgeClass(competition.status)
                 )}
               >
@@ -91,15 +86,15 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
             </div>
 
             {/* Row 2: Host */}
-            <p className="mt-0.5 truncate text-xs text-zinc-400 sm:text-[13px]">
+            <p className="mt-1 truncate text-xs text-zinc-400 sm:text-[14.5px]">
               {competition.host_name}
             </p>
 
             {/* Row 3: Deadline badge + Location + Date range + Participants */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-400">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-400 sm:text-[14px]">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold sm:text-[13.5px]",
                   deadline.tone === "green" &&
                     "bg-emerald-500/15 text-emerald-300",
                   deadline.tone === "amber" &&
@@ -121,14 +116,14 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
               </span>
 
               <span className="inline-flex items-center gap-1 text-zinc-400">
-                <Globe className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                <Globe className="h-4 w-4 shrink-0 text-zinc-400" />
                 <span className="truncate max-w-[140px]">
                   {competition.location || "Online / Global"}
                 </span>
               </span>
 
               <span className="inline-flex items-center gap-1 text-zinc-400">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                <Calendar className="h-4 w-4 shrink-0 text-zinc-400" />
                 <span>
                   {formatDateRangeVN(
                     competition.start_date,
@@ -147,8 +142,8 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
           </div>
 
           {/* Row 4: Tags + Hustly Ask pill */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {isHackHustly && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {(
               <button
                 type="button"
                 onClick={() =>
@@ -157,24 +152,26 @@ export function CompetitionCard({ competition }: CompetitionCardProps) {
                     competitionName: competition.name,
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-full border border-violet-400/50 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200 transition-colors hover:bg-violet-500/25"
+                title="Hỏi Hustly Ask về cuộc thi này"
+                className="hustly-gradient-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold text-white"
               >
-                <Sparkles className="h-3 w-3 text-violet-300" />
-                <span>hustly ask AI</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+                <span>hustly ask</span>
+                <Info className="h-3.5 w-3.5 text-zinc-400" />
               </button>
             )}
 
             {visibleTags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-white/12 bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300"
+                className="rounded-full border border-white/[0.08] bg-[#26282e] px-3 py-1 text-[12.5px] font-semibold text-zinc-100"
               >
                 {tag}
               </span>
             ))}
 
             {extraCount > 0 && (
-              <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+              <span className="rounded-full border border-white/[0.08] bg-[#26282e] px-2.5 py-1 text-[12.5px] font-semibold text-zinc-300">
                 +{extraCount}
               </span>
             )}

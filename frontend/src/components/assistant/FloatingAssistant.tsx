@@ -48,6 +48,13 @@ interface LocalFailedAttempt {
   errorMessage: string;
 }
 
+/** First n characters of an answer, with an unfinished **bold** closed so the
+ * partial Markdown never shows stray asterisks. */
+function partialAnswer(text: string, n: number) {
+  const part = text.slice(0, n);
+  return (part.match(/\*\*/g)?.length ?? 0) % 2 ? `${part}**` : part;
+}
+
 export function FloatingAssistant() {
   const {
     isOpen,
@@ -170,6 +177,54 @@ export function FloatingAssistant() {
     }
   }, [activeConversationId, contextCompetitionId, conversations, setActiveConversationId]);
 
+  // A fresh answer is revealed character by character. While it types, the
+  // view follows the text only as long as the user stays at the bottom: any
+  // scroll up hands control back to the user until they return to the end.
+  const [typing, setTyping] = useState<{ id: string; n: number } | null>(null);
+  const followRef = useRef(true);
+  const typingAnswer = typing
+    ? messages.find((m) => m.response?.message_id === typing.id)?.response
+        ?.answer
+    : undefined;
+  const typingLen = typingAnswer?.length ?? 0;
+  const typingId = typing?.id;
+  useEffect(() => {
+    if (!typingId || !typingLen) return;
+    // Time based, so a throttled tab still finishes on time: ~70 characters
+    // a second for short replies, long ones done in about 5 s.
+    const perMs = Math.max(0.07, typingLen / 5000);
+    const start = performance.now();
+    const iv = setInterval(() => {
+      const n = Math.min(
+        typingLen,
+        Math.floor((performance.now() - start) * perMs) + 1
+      );
+      if (n >= typingLen) {
+        clearInterval(iv);
+        setTyping(null);
+      } else {
+        setTyping((t) => (t && t.id === typingId ? { ...t, n } : t));
+      }
+    }, 24);
+    return () => clearInterval(iv);
+  }, [typingId, typingLen]);
+  const wasTypingRef = useRef(false);
+  useLayoutEffect(() => {
+    const body = scrollBodyRef.current;
+    const active = Boolean(typing && typingLen);
+    // Follow while typing, and once more when the sources and actions appear.
+    if (body && followRef.current && (active || wasTypingRef.current)) {
+      body.scrollTop = body.scrollHeight;
+    }
+    wasTypingRef.current = active;
+  }, [typing, typingLen]);
+  const onBodyScroll = () => {
+    const body = scrollBodyRef.current;
+    if (!body) return;
+    followRef.current =
+      body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+  };
+
   // Scroll to the START of the newest turn (never to the very bottom), so the
   // first line of a long answer stays visible. Polls that do not add messages
   // never move the scroll position.
@@ -251,6 +306,8 @@ export function FloatingAssistant() {
     setShowMyRequests(false);
     setOptimisticUserMsg(text);
     setInput("");
+    setTyping(null);
+    followRef.current = true;
 
     try {
       const res = await sendChat.mutateAsync({
@@ -259,6 +316,7 @@ export function FloatingAssistant() {
         message: text,
       });
       setActiveConversationId(res.conversation_id);
+      setTyping({ id: res.message_id, n: 0 });
       setOptimisticUserMsg(null);
     } catch (err) {
       const msg =
@@ -552,6 +610,7 @@ export function FloatingAssistant() {
               {/* Conversation Body OR History Drawer */}
               <div
                 ref={scrollBodyRef}
+                onScroll={onBodyScroll}
                 tabIndex={0}
                 aria-label="Nội dung hội thoại Hustly Ask"
                 className="relative flex-1 overflow-y-auto px-4 py-4 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/25"
@@ -709,9 +768,25 @@ export function FloatingAssistant() {
                             {msg.content}
                           </div>
                         ) : msg.response ? (
-                          <div className="w-full">
+                          <div
+                            className={cn(
+                              "w-full",
+                              typing?.id === msg.response.message_id &&
+                                "rc-typing"
+                            )}
+                          >
                             <ResponseCard
-                              response={msg.response}
+                              response={
+                                typing?.id === msg.response.message_id
+                                  ? {
+                                      ...msg.response,
+                                      answer: partialAnswer(
+                                        msg.response.answer,
+                                        typing.n
+                                      ),
+                                    }
+                                  : msg.response
+                              }
                               onRequestVerification={(mId) =>
                                 void handleRequestVerification(mId)
                               }

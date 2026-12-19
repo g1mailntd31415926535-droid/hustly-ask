@@ -38,12 +38,12 @@ export function HustlyMark({ className }: { className?: string }) {
 export function HustlyLogo({ className }: { className?: string }) {
   return (
     <div className={cn("inline-flex items-center gap-2 select-none", className)}>
-      <HustlyMark className="h-7 w-9 text-white" />
+      <HustlyMark className="h-9 w-12 text-white" />
       <div className="flex flex-col leading-[0.95]">
-        <span className="text-[15px] font-extrabold tracking-tight text-white">
+        <span className="text-[19px] font-bold tracking-tight text-white">
           hustly
         </span>
-        <span className="text-[13px] font-light tracking-tight text-white/80">
+        <span className="text-[17px] font-light tracking-tight text-white/90">
           space
         </span>
       </div>

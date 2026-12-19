@@ -235,3 +235,32 @@ body {
   border-radius: 0.3rem;
   font-size: 0.85em;
 }
+
+/* Hustly Ask: an answer being typed shows only its text and a caret; sources
+   and actions fade in once the text is complete. */
+.rc-typing .rc-answer ~ * {
+  display: none;
+}
+.rc-answer ~ * {
+  animation: rc-fade-in 0.25s ease-out;
+}
+.rc-typing .rc-answer > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: rc-caret 0.9s steps(1) infinite;
+}
+@keyframes rc-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes rc-fade-in {
+  from {
+    opacity: 0;
+  }
+}

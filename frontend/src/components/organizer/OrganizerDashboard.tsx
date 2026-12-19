@@ -34,9 +34,21 @@ export function OrganizerDashboard() {
 
   const demoUser = useDemoStore((s) => s.demoUser);
   const { pushToast } = useToast();
-  const [hostOpen, setHostOpen] = useState(false);
+  // "Post a competition" in the navbar lands here with ?post=1.
+  const postParam = searchParams.get("post") === "1";
+  const [hostOpen, setHostOpen] = useState(
+    postParam && demoUser === "organizer"
+  );
 
-  const [tab, setTab] = useState<DashboardTab>("ai_inbox");
+  const [tab, setTab] = useState<DashboardTab>(
+    postParam ? "hosted" : "ai_inbox"
+  );
+  useEffect(() => {
+    if (postParam) {
+      setTab("hosted");
+      if (demoUser === "organizer") setHostOpen(true);
+    }
+  }, [postParam, demoUser]);
   // The server cannot see this browser's demo session: render the loading state
   // until mounted so the first client render matches the server HTML.
   const [mounted, setMounted] = useState(false);

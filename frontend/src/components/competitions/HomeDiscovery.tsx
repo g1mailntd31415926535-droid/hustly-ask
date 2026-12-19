@@ -7,12 +7,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
+  AlarmClock,
   Filter,
   Flame,
   Inbox,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -247,9 +246,9 @@ export function HomeDiscovery() {
     : PARENT_CATEGORIES.slice(0, 4);
 
   const FilterPanelContent = (
-    <div className="rounded-2xl border border-border bg-card/70 p-4 backdrop-blur-sm">
+    <div className="rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/80 p-4 backdrop-blur-sm">
       <div className="flex items-center justify-between border-b border-border pb-3.5">
-        <h2 className="text-sm font-semibold text-zinc-200">Filters</h2>
+        <h2 className="text-[15px] font-semibold text-zinc-200">Filters</h2>
         {(hasFacetFilters || submittedQuery) && (
           <button
             type="button"
@@ -507,7 +506,7 @@ export function HomeDiscovery() {
   );
 
   return (
-    <div className="hustly-home-wash min-h-[calc(100dvh-100px)]">
+    <div className="min-h-[calc(100dvh-100px)]">
       <main className="mx-auto max-w-[1440px] px-4 pb-16 pt-6 md:px-6">
         {/* Top Search Bar — pixel-matched to 10_.png */}
         <form
@@ -523,7 +522,7 @@ export function HomeDiscovery() {
             <Filter className="h-4 w-4" />
           </button>
 
-          <div className="relative flex flex-1 items-center rounded-xl border border-border bg-card/90 transition-colors focus-within:border-white/30">
+          <div className="relative flex flex-1 items-center rounded-2xl border border-white/[0.12] bg-[#16181f]/70 transition-colors focus-within:border-white/30">
             <input
               type="text"
               value={searchInput}
@@ -536,7 +535,7 @@ export function HomeDiscovery() {
               }}
               placeholder="Search by hackathon title or keyword"
               aria-label="Search competitions"
-              className="h-11 w-full bg-transparent px-4 text-sm text-white outline-none placeholder:text-zinc-500"
+              className="h-[42px] w-full bg-transparent px-4 text-[15px] text-white outline-none placeholder:text-zinc-400"
             />
             {searchInput && (
               <button
@@ -556,7 +555,7 @@ export function HomeDiscovery() {
 
           <button
             type="submit"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#14161a] transition-opacity hover:opacity-90"
+            className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-[15px] font-semibold text-[#14161a] transition-opacity hover:opacity-90"
           >
             <Search className="h-4 w-4 sm:hidden" />
             <span className="hidden sm:inline">Search</span>
@@ -599,14 +598,14 @@ export function HomeDiscovery() {
             {/* "Can't find your competition?" Card matching 10_.png */}
             <form
               onSubmit={handleSuggestSubmit}
-              className="mb-5 flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:gap-4"
+              className="mb-5 flex flex-col gap-3 rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/90 p-4 sm:flex-row sm:items-center sm:gap-4"
             >
               <div className="flex min-w-0 items-center gap-3 sm:flex-[4]">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-pink-500 to-orange-400 text-white shadow-sm">
                   <Search className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[14px] font-bold leading-tight text-white">
+                  <p className="text-[15px] font-bold leading-tight text-white">
                     Can&apos;t find your competition?
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-400">
@@ -652,13 +651,6 @@ export function HomeDiscovery() {
                 )}
               </p>
 
-              <Link
-                href={`/competitions/${HACK_HUSTLY_ID}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/20"
-              >
-                <Sparkles className="h-3 w-3" />
-                <span>Trải nghiệm Demo trên HACK@HUSTLY →</span>
-              </Link>
             </div>
 
             {/* Competition Cards Feed */}
@@ -769,10 +761,10 @@ export function HomeDiscovery() {
           {/* Right Sidebar: Trending Now + Upcoming Deadlines + Hustly Ask Hub */}
           <aside className="sticky top-[116px] space-y-4">
             {/* Trending Now Card matching 10_.png */}
-            <section className="rounded-2xl border border-border bg-card p-4">
+            <section className="rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/90 p-4">
               <div className="mb-3 flex items-center gap-2">
-                <Flame className="h-4 w-4 text-orange-400" />
-                <h2 className="text-sm font-bold text-white">Trending Now</h2>
+                <Flame className="h-[18px] w-[18px] fill-orange-500 text-orange-400" />
+                <h2 className="text-[16px] font-bold text-white">Trending Now</h2>
               </div>
               <div className="space-y-1.5">
                 {trendingList.map((comp) => {
@@ -783,7 +775,7 @@ export function HomeDiscovery() {
                       href={`/competitions/${comp.id}`}
                       className="group flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/[0.05]"
                     >
-                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-white/10">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-white/10">
                         <CompetitionImage
                           id={comp.id}
                           name={comp.name}
@@ -792,12 +784,12 @@ export function HomeDiscovery() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-white transition-colors group-hover:text-blue-400">
+                        <p className="truncate text-[13.5px] font-bold text-white transition-colors group-hover:text-blue-400">
                           {comp.name}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                        <p className="mt-0.5 truncate text-[12px] text-zinc-400">
                           {formatViewCount(meta.view_count)} views
-                          <span className="mx-1">·</span>
+                          <span className="mx-1.5">•</span>
                           {Math.max(1, meta.team_count)} in team matching
                         </p>
                       </div>
@@ -819,10 +811,10 @@ export function HomeDiscovery() {
             </section>
 
             {/* Upcoming Deadlines Card matching 10_.png */}
-            <section className="rounded-2xl border border-border bg-card p-4">
+            <section className="rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/90 p-4">
               <div className="mb-3 flex items-center gap-2">
-                <Clock className="h-4 w-4 text-rose-400" />
-                <h2 className="text-sm font-bold text-white">
+                <AlarmClock className="h-[18px] w-[18px] text-rose-400" />
+                <h2 className="text-[16px] font-bold text-white">
                   Upcoming Deadlines
                 </h2>
               </div>
@@ -838,7 +830,7 @@ export function HomeDiscovery() {
                       href={`/competitions/${comp.id}`}
                       className="group flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-white/[0.05]"
                     >
-                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-white/10">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-white/10">
                         <CompetitionImage
                           id={comp.id}
                           name={comp.name}
@@ -847,7 +839,7 @@ export function HomeDiscovery() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-white group-hover:text-blue-400">
+                        <p className="truncate text-[13.5px] font-bold text-white group-hover:text-blue-400">
                           {comp.name}
                         </p>
                         <div className="mt-0.5 flex items-center justify-between gap-1.5">
@@ -884,7 +876,7 @@ export function HomeDiscovery() {
             </section>
 
             {/* Hustly Ask Verification Summary Card — native Hustlyspace minimal craft */}
-            <section className="rounded-2xl border border-border bg-card p-4">
+            <section className="rounded-[20px] border border-white/[0.08] bg-[#1a1c22]/90 p-4">
               <div className="flex items-center gap-2">
                 <HustlyMark className="h-4 w-5 text-white" />
                 <h2 className="text-sm font-bold text-white">Hustly Ask</h2>

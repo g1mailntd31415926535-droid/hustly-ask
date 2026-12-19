@@ -532,7 +532,7 @@ export function ResponseCard({
           )}
         </div>
 
-        <Markdown className="text-[13px] text-white">{answer}</Markdown>
+        <Markdown className="rc-answer text-[13px] text-white">{answer}</Markdown>
 
         <div className="flex items-center justify-between border-t border-white/[0.07] pt-1.5 text-[11px] text-zinc-400">
           <span>
@@ -581,7 +581,7 @@ export function ResponseCard({
           <ScopeChip label={response.scope_label} />
         </div>
 
-        <Markdown className="text-[12.5px] text-zinc-200">{answer}</Markdown>
+        <Markdown className="rc-answer text-[12.5px] text-zinc-200">{answer}</Markdown>
 
         <ConflictPair sources={sources} />
 
@@ -624,7 +624,7 @@ export function ResponseCard({
           <ScopeChip label={response.scope_label || issue?.scope_label} />
         </div>
 
-        <Markdown className="whitespace-pre-line text-[12.5px] text-zinc-200">
+        <Markdown className="rc-answer whitespace-pre-line text-[12.5px] text-zinc-200">
           {answer}
         </Markdown>
 
@@ -688,7 +688,7 @@ export function ResponseCard({
           <ScopeChip label={response.scope_label} />
         </div>
 
-        <Markdown className="text-[12.5px] text-zinc-300">{answer}</Markdown>
+        <Markdown className="rc-answer text-[12.5px] text-zinc-300">{answer}</Markdown>
 
         <PartsBreakdown
           parts={response.parts}
@@ -737,7 +737,7 @@ export function ResponseCard({
         </div>
       )}
 
-      <Markdown className="whitespace-pre-line text-[13px] text-zinc-100">
+      <Markdown className="rc-answer whitespace-pre-line text-[13px] text-zinc-100">
         {answer}
       </Markdown>
 

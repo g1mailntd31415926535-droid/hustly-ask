@@ -6,7 +6,7 @@ import { HomeDiscovery } from "@/components/competitions/HomeDiscovery";
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="hustly-home-wash flex min-h-dvh flex-col">
       <DemoToolbar />
       <Navbar />
       <div className="flex-1">

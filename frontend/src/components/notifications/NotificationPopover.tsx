@@ -62,7 +62,7 @@ export function NotificationPopover() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Thông báo"
         aria-expanded={open}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1d2027] text-zinc-100 transition-colors hover:bg-[#2a2e37] hover:text-white"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
