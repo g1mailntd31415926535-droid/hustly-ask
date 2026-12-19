@@ -1,0 +1,187 @@
+/**
+ * Shared TypeScript API Contract — Hustly Ask Frontend & Backend
+ * Base URL: NEXT_PUBLIC_API_URL (default: http://localhost:8000/api/v1)
+ *
+ * IMPORTANT: Do not rename or invent API contract fields.
+ */
+
+export type DemoUserRole = "participant_a" | "participant_b" | "organizer";
+
+export interface Competition {
+  id: string;
+  name: string;
+  description: string;
+  host_name: string;
+  type: string;
+  status: string;
+  location: string | null;
+  cover_url: string | null;
+  logo_url: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  registration_deadline: string | null;
+  registration_url: string | null;
+  min_team_size: number | null;
+  max_team_size: number | null;
+  participant_count: number;
+  categories: string[];
+  rounds: Round[];
+  prizes: Prize[];
+  updates: Update[];
+}
+
+export interface Round {
+  id: string;
+  name: string;
+  description: string;
+  start_date: string | null;
+  end_date: string | null;
+  submission_deadline: string | null;
+}
+
+export interface Prize {
+  name: string;
+  description: string;
+}
+
+export interface Update {
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
+}
+
+export interface Source {
+  id: string;
+  title: string;
+  type: string;
+  url: string | null;
+  page: number | null;
+  excerpt: string;
+  value: string | null;
+  updated_at: string | null;
+}
+
+export type ChatResponseType =
+  | "answered"
+  | "conflict"
+  | "insufficient_information"
+  | "pending_verification"
+  | "verified";
+
+export interface ChatResponse {
+  message_id: string;
+  conversation_id: string;
+  competition_id: string | null;
+  type: ChatResponseType;
+  answer: string;
+  sources: Source[];
+  recommended_action: string | null;
+  issue: Issue | null;
+}
+
+export type IssueStatus = "pending" | "under_review" | "resolved" | "rejected";
+export type IssuePriority = "low" | "medium" | "high" | "critical";
+
+export interface Issue {
+  id: string;
+  competition_id: string;
+  title: string;
+  summary: string;
+  category: string;
+  status: IssueStatus;
+  priority: IssuePriority;
+  unique_user_count: number;
+  message_count: number;
+  follower_count: number;
+  related_questions: string[];
+  sources: Source[];
+  suggested_answer: string | null;
+  official_answer: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  competition_id: string | null;
+  updated_at: string;
+}
+
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  response: ChatResponse | null;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  issue_id: string;
+  conversation_id: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface PaginatedCompetitions {
+  items: Competition[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface ChatRequestBody {
+  competition_id: string | null;
+  conversation_id: string | null;
+  message: string;
+}
+
+export interface CreateIssueRequestBody {
+  message_id: string;
+}
+
+export interface UpdateIssueStatusBody {
+  status: "under_review";
+}
+
+export interface ResolveIssueBody {
+  official_answer: string;
+  source_ids: string[];
+}
+
+export interface RejectIssueBody {
+  reason: string;
+}
+
+export interface ApiErrorPayload {
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface DemoResetResponse {
+  ok: true;
+}
+
+export interface HealthResponse {
+  status: "ok";
+}
+
+/**
+ * Frontend-only display metadata (not sent over or expected from the API).
+ */
+export interface CompetitionUiMeta {
+  host_type: "Student Organization" | "Company / Corporate";
+  view_count: number;
+  team_count: number;
+  short_code: string | null;
+  open_to: string[];
+  parent_categories: string[];
+  accent_color: string;
+}

@@ -1,0 +1,6 @@
+node_modules
+.next
+src1
+.env.local
+*.zip
+tsconfig.tsbuildinfo

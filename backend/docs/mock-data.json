@@ -1,0 +1,1143 @@
+[
+  {
+    "step": "detail",
+    "role": "participant_a",
+    "method": "GET",
+    "path": "/competitions/1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+    "body": null,
+    "response": {
+      "id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "name": "HACK@HUSTLY",
+      "description": "HACK@HUSTLY là sân chơi dành cho những bạn trẻ yêu thích công nghệ, sáng tạo và mong muốn biến ý tưởng thành những giải pháp thực tiễn. Tại đây, các đội thi sẽ cùng nhau giải quyết một bài toán được đặt ra, phát triển sản phẩm trong thời gian giới hạn và trình bày thành quả tại Demo Day. Không chỉ là cuộc đua về tốc độ hay kỹ năng, HACK@HUSTLY còn là hành trình thử thách tư duy, khả năng phối hợp và tinh thần sáng tạo của mỗi đội. Dù bạn là Developer, Designer hay Business Enthusiast, HACK@HUSTLY là cơ hội để bạn thử sức, kết nối với những người cùng chí hướng và tạo nên những sản phẩm mang dấu ấn riêng. One idea. One team. One challenge. Let's build something impactful with HACK@HUSTLY!",
+      "host_name": "hustly.space",
+      "type": "Hackathon",
+      "status": "Open",
+      "location": "Hà Nội",
+      "cover_url": "https://files.hustlyspace.com/uploads/image_mx1qsp95cd6c-Key_visual___Hack_hustly.png",
+      "logo_url": "https://files.hustlyspace.com/uploads/image_mx1qsp95cd6c-Key_visual___Hack_hustly.png",
+      "start_date": "2026-11-29T13:00:00Z",
+      "end_date": "2026-12-20T16:59:00Z",
+      "registration_deadline": "2026-12-13T13:00:00Z",
+      "registration_url": null,
+      "min_team_size": 2,
+      "max_team_size": 3,
+      "participant_count": 159,
+      "categories": [
+        "Technology & Engineering",
+        "AI & Machine Learning",
+        "Software Development",
+        "Blockchain & Web3",
+        "Cloud & DevOps"
+      ],
+      "rounds": [
+        {
+          "id": "872b46cc-a05a-43dc-a4ff-0c9bd3801c0a",
+          "name": "Registration",
+          "description": "Registration round: everyone who joins the competition takes part in this round.",
+          "start_date": "2026-11-29T13:00:00Z",
+          "end_date": "2026-12-13T13:00:00Z",
+          "submission_deadline": null
+        },
+        {
+          "id": "7ec13f47-a0d2-4424-a86a-3ee3a235aaa1",
+          "name": "Build Phase",
+          "description": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "start_date": "2026-12-16T14:00:00Z",
+          "end_date": "2026-12-19T14:00:00Z",
+          "submission_deadline": "2026-12-19T14:00:00Z"
+        },
+        {
+          "id": "128fc7a4-baf1-46a0-bf7d-6fc55f13558e",
+          "name": "Demo day",
+          "description": "Top 8 đội xuất sắc nhất từ vòng Build Phase sẽ trình bày sản phẩm trực tuyến trên Discord hustly. Mỗi đội có 5–7 phút demo theo hình thức tự chọn, sau đó là phần hỏi đáp cùng Ban Giám khảo. Đây là cơ hội để các đội chia sẻ quá trình thực hiện, cách giải quyết bài toán và giá trị sản phẩm mang lại. Kết quả chung cuộc và lễ trao giải sẽ được công bố ngay sau phần trình bày.",
+          "start_date": "2026-12-20T08:00:00Z",
+          "end_date": "2026-12-20T10:00:00Z",
+          "submission_deadline": null
+        }
+      ],
+      "prizes": [
+        {
+          "name": "Winner",
+          "description": "- 2.000.000 VND Cash Prize – Phần thưởng tiền mặt dành cho đội chiến thắng. - hustly Logo Takeover – Ảnh của đội được dùng thay logo hustly trên các kênh chính thức trong 01 tuần!? - Connection Day with hustly – Một buổi ăn tối cùng toàn bộ team hustly để trò chuyện, chia sẻ về sản phẩm và mở rộng network."
+        },
+        {
+          "name": "2nd Prize",
+          "description": "- 1.000.000 VND Cash Prize – Phần thưởng tiền mặt dành cho đội đạt giải Nhì. - Connection Day with hustly – Một buổi ăn tối cùng toàn bộ team hustly để trò chuyện, chia sẻ về sản phẩm và mở rộng network."
+        },
+        {
+          "name": "3rd Prize",
+          "description": "- 500.000 VND Cash Prize – Phần thưởng tiền mặt dành cho đội đạt giải Ba. - Connection Day with hustly – Một buổi ăn tối cùng toàn bộ team hustly để trò chuyện, chia sẻ về sản phẩm và mở rộng network."
+        },
+        {
+          "name": "All Participants",
+          "description": "- Certificate of Participation – Chứng nhận tham gia dành cho tất cả đội thi. - Featured on hustly – Dự án được giới thiệu trên các nền tảng của hustly. - Free Workshop – Tham gia workshop online miễn phí trước ngày thi. - Judge Feedback – Nhận xét ngắn từ Ban giám khảo cho bài thi."
+        }
+      ],
+      "updates": [
+        {
+          "id": "dba55163-721e-4074-bf08-3773c363729d",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "body": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "created_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "2fc90c1e-a98b-4839-a55a-0dbabc093252",
+          "title": "📌 Make sure to join our Discord: Kickoff happens there",
+          "body": "Hi all teams, If you've already registered for HACK@HUSTLY, make sure you've joined our Discord. You won't want to miss anything! 👉 Join our Discord now: [ẩn] Discord is our main channel for the whole hackathon. Kickoff takes place there, and we'll also use it to share the challenge brief, timeline and rules, and to answer your questions. 🗓 Kickoff: TBU, 16/12/2026 on Discord ⚠️ Please note: * Every team member needs to join, not just the team lead. * Having trouble joining? Reply to this announcement or reach us at any of our social medias. See you at Kickoff! 🚀 The hustly team",
+          "created_at": "2026-12-02T16:36:35.017000Z"
+        },
+        {
+          "id": "bdfca1dd-ff65-437f-8db9-5fdf2b257fe6",
+          "title": "👋 Welcome to HACK@HUSTLY",
+          "body": "Hi everyone, Welcome to HACK@HUSTLY! We're really glad to have you here. What is hustly? hustly is where people find competitions, discover teammates, and build winning teams. We bring hundreds of competitions together in one place, from tech and business to design, writing and research, so you spend less time searching and more time actually competing. What is HACK@HUSTLY? HACK@HUSTLY is our own hackathon, hosted by the hustly team. It's a single-track, 100% online hackathon. You can join from anywhere and build alongside other students over 5 days. 🗓 Timeline 🌟 Kickoff Day: 16/12 🌟 Round 1, Build Phase: 16/12 – 19/12 🌟 Round 2, Demo Day: 20/12 The challenge brief will be revealed at Kickoff, so stay tuned. More details are coming in the next announcement. Let's build something great together! 🚀 The hustly team",
+          "created_at": "2026-12-02T16:27:09.111000Z"
+        },
+        {
+          "id": "057b8620-dbca-4033-bc7f-ee5394a15728",
+          "title": "Chỉ còn chưa đầy 3 tiếng nữa là hết hạn đăng kí rùiiii",
+          "body": "Hiện tại chỉ còn gần 3 tiếng nữa để đăng kí HACK@HUSTLY thuiii nìa. Các bạn nhanh tay register nhoooo. Trong quá trình register nếu gặp vấn đề gì hãy liên hệ ngay choa chúng mình để đc hỗ trợ nhanh nhất nhaaa",
+          "created_at": "2026-12-13T10:23:41.801000Z"
+        }
+      ]
+    }
+  },
+  {
+    "step": "answered",
+    "role": "participant_a",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "Có bắt buộc code không?"
+    },
+    "response": {
+      "message_id": "defc415e-af75-456b-8145-a4e05ac680f7",
+      "conversation_id": "8b8d0144-7962-49a2-acc5-97bce09f6393",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "answered",
+      "answer": "Không bắt buộc code. Được dùng AI và no-code. Nếu có code, phải viết trong thời gian thi.",
+      "sources": [
+        {
+          "id": "18365cecb52228f0a8366ee6",
+          "title": "Booklet đã cung cấp • tr. 5",
+          "type": "booklet",
+          "url": null,
+          "page": 5,
+          "excerpt": "RULES ▸ Rules Rules & submission & submission ▸ Đội 2–3 người. Mỗi người chỉ được ở 1 đội. ▸ Không bắt buộc code. Nếu có, code phải được viết trong thời gian thi (từ kickoff đến hạn nộp). Được dùng mọi công cụ, kể cả AI và no-code. ▸ Không nộp dự án đã làm từ trước. ▸ Không dùng dữ liệu cá nhân của người dùng hustlyspace, chỉ dùng dữ liệu public hoặc dữ liệu giả lập. WHAT TO SUBMIT Prototype Link bấm thử được, đi hết flow chính (Figma, no-code hay web đều được). Ảnh tĩnh và slide không tính. Link phải mở được đến hết 20/12. Repo Nice to have. Link GitHub public, có README hướng dẫn chạy. Video Tối đa 3 phút, trình bày ý tưởng và cách sản phẩm hoạt động. Hình thức tự do: quay màn hình, thuyết minh, quay mặt, motion… Founder memo Tối đa 1 trang A4, theo khung ở trang 07. Dòng đầu ghi link prototype và repo (nếu có). ▸ Hướng dẫn nộp bài: xem trang tiếp theo. ✦ + hustlyspace.com 05 / 12",
+          "value": "Không bắt buộc code. Được dùng AI và no-code. Nếu có code, phải viết trong thời gian thi.",
+          "updated_at": null
+        },
+        {
+          "id": "a550c60e99fa78c234e9cb76",
+          "title": "Booklet đã cung cấp • tr. 3",
+          "type": "booklet",
+          "url": null,
+          "page": 3,
+          "excerpt": "THE CHALLENGE ▸ If you were If you were hustlyspace's founder hustlyspace's founder tomorrow, what would tomorrow, what would you build next? you build next? Không có đáp án đúng hay sai. Team hustlyspace muốn nhìn sản phẩm qua góc nhìn của bạn: bạn thấy gì, và nếu được quyết, bạn sẽ làm gì. YOUR TASK Chọn 1 trong 3 hướng và đề xuất một giải pháp dựa trên AI Enhance, Expand hoặc Pivot. Không bắt buộc code, nhưng phải có prototype bấm qua được flow chính. ✦ + ✦ hustlyspace.com 03 / 12",
+          "value": "Không bắt buộc code. Được dùng AI và no-code. Nếu có code, phải viết trong thời gian thi.",
+          "updated_at": null
+        }
+      ],
+      "recommended_action": null,
+      "issue": null
+    }
+  },
+  {
+    "step": "unknown",
+    "role": "participant_a",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "Diễn giả là ai?"
+    },
+    "response": {
+      "message_id": "6e1e6f84-645b-4ad8-89fd-1b277f0ab18d",
+      "conversation_id": "3053a09d-3cf8-4cd8-8bda-4957984ff03a",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "insufficient_information",
+      "answer": "Chưa có nguồn đủ rõ để xác nhận: Ai là diễn giả? Chưa có yêu cầu xác minh đang mở cho câu hỏi này.",
+      "sources": [],
+      "recommended_action": "Bạn có thể chuyển câu hỏi cho BTC.",
+      "issue": null
+    }
+  },
+  {
+    "step": "format",
+    "role": "participant_a",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "Nộp những gì?"
+    },
+    "response": {
+      "message_id": "975bab70-1d7c-478a-ad17-aaf91d44061e",
+      "conversation_id": "ae531070-d9d6-4c74-9f96-81cd23f5d3e7",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "conflict",
+      "answer": "Các nguồn ghi khác nhau: Pitch deck (tối đa 10 slide) và Founder Memo + video.  Chưa có yêu cầu xác minh đang mở cho câu hỏi này.",
+      "sources": [
+        {
+          "id": "18365cecb52228f0a8366ee6",
+          "title": "Booklet đã cung cấp • tr. 5",
+          "type": "booklet",
+          "url": null,
+          "page": 5,
+          "excerpt": "RULES ▸ Rules Rules & submission & submission ▸ Đội 2–3 người. Mỗi người chỉ được ở 1 đội. ▸ Không bắt buộc code. Nếu có, code phải được viết trong thời gian thi (từ kickoff đến hạn nộp). Được dùng mọi công cụ, kể cả AI và no-code. ▸ Không nộp dự án đã làm từ trước. ▸ Không dùng dữ liệu cá nhân của người dùng hustlyspace, chỉ dùng dữ liệu public hoặc dữ liệu giả lập. WHAT TO SUBMIT Prototype Link bấm thử được, đi hết flow chính (Figma, no-code hay web đều được). Ảnh tĩnh và slide không tính. Link phải mở được đến hết 20/12. Repo Nice to have. Link GitHub public, có README hướng dẫn chạy. Video Tối đa 3 phút, trình bày ý tưởng và cách sản phẩm hoạt động. Hình thức tự do: quay màn hình, thuyết minh, quay mặt, motion… Founder memo Tối đa 1 trang A4, theo khung ở trang 07. Dòng đầu ghi link prototype và repo (nếu có). ▸ Hướng dẫn nộp bài: xem trang tiếp theo. ✦ + hustlyspace.com 05 / 12",
+          "value": "Founder Memo + video",
+          "updated_at": null
+        },
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "Pitch deck (tối đa 10 slide)",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "Founder Memo + video",
+          "updated_at": null
+        }
+      ],
+      "recommended_action": "Đọc hướng dẫn trong booklet và hỏi BTC trước khi chốt định dạng.",
+      "issue": null
+    }
+  },
+  {
+    "step": "conflict",
+    "role": "participant_a",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "Hạn nộp bài là khi nào?"
+    },
+    "response": {
+      "message_id": "8cf94117-524b-496e-a307-b85d19164c50",
+      "conversation_id": "90d6fc79-1286-4439-ae1b-50615adb1913",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "conflict",
+      "answer": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn. Chưa có yêu cầu xác minh đang mở cho câu hỏi này.",
+      "sources": [
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "recommended_action": "Để giảm nguy cơ lỡ hạn, hãy chuẩn bị trước 21:00 ngày 19/12/2026 (giờ Việt Nam) và kiểm tra thông báo mới nhất của BTC.",
+      "issue": null
+    }
+  },
+  {
+    "step": "report",
+    "role": "participant_a",
+    "method": "POST",
+    "path": "/issues",
+    "body": {
+      "message_id": "8cf94117-524b-496e-a307-b85d19164c50"
+    },
+    "response": {
+      "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+      "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+      "category": "due",
+      "status": "pending",
+      "priority": "critical",
+      "unique_user_count": 1,
+      "message_count": 1,
+      "follower_count": 1,
+      "related_questions": [],
+      "sources": [
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "suggested_answer": null,
+      "official_answer": null,
+      "created_at": "2026-12-18T19:01:47.376313Z",
+      "updated_at": "2026-12-18T19:01:47.380676Z",
+      "resolved_at": null
+    }
+  },
+  {
+    "step": "pending",
+    "role": "participant_b",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "22h nộp bài có còn được không?"
+    },
+    "response": {
+      "message_id": "d15d033b-4caf-4423-9b91-2a0a0c1a7e39",
+      "conversation_id": "64899075-85bd-49ec-b288-e4c4d9253fdd",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "pending_verification",
+      "answer": "1 người đang quan tâm. Đã chuyển BTC, đang chờ xác nhận. Chọn theo dõi để nhận thông báo.\nCấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+      "sources": [
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        }
+      ],
+      "recommended_action": "Để giảm nguy cơ lỡ hạn, hãy chuẩn bị trước 21:00 ngày 19/12/2026 (giờ Việt Nam) và kiểm tra thông báo mới nhất của BTC.",
+      "issue": {
+        "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+        "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+        "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+        "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+        "category": "due",
+        "status": "pending",
+        "priority": "critical",
+        "unique_user_count": 1,
+        "message_count": 1,
+        "follower_count": 1,
+        "related_questions": [],
+        "sources": [
+          {
+            "id": "59acfd558453f05de5fd3d0f",
+            "title": "Build Phase • Mô tả",
+            "type": "round_description",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          },
+          {
+            "id": "258ec5af3f2607fed6d54dc2",
+            "title": "Booklet đã cung cấp • tr. 10",
+            "type": "booklet",
+            "url": null,
+            "page": 10,
+            "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "13dd5b468c9442c91b4b685c",
+            "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+            "type": "update",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:34:53.457000Z"
+          },
+          {
+            "id": "af06198ed8a459bc85ab58f8",
+            "title": "Booklet đã cung cấp • tr. 6",
+            "type": "booklet",
+            "url": null,
+            "page": 6,
+            "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "4a92465eaa7941a5fe017123",
+            "title": "Build Phase • Cấu hình đóng bài",
+            "type": "settings",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          }
+        ],
+        "suggested_answer": null,
+        "official_answer": null,
+        "created_at": "2026-12-18T19:01:47.376313Z",
+        "updated_at": "2026-12-18T19:01:47.380676Z",
+        "resolved_at": null
+      }
+    }
+  },
+  {
+    "step": "follow",
+    "role": "participant_b",
+    "method": "POST",
+    "path": "/issues/71514369-f107-49b7-a656-f536bfc4e2d1/follow",
+    "body": null,
+    "response": {
+      "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+      "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+      "category": "due",
+      "status": "pending",
+      "priority": "critical",
+      "unique_user_count": 2,
+      "message_count": 2,
+      "follower_count": 2,
+      "related_questions": [],
+      "sources": [
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "suggested_answer": null,
+      "official_answer": null,
+      "created_at": "2026-12-18T19:01:47.376313Z",
+      "updated_at": "2026-12-18T19:01:47.401016Z",
+      "resolved_at": null
+    }
+  },
+  {
+    "step": "inbox",
+    "role": "organizer",
+    "method": "GET",
+    "path": "/issues?status=pending",
+    "body": null,
+    "response": [
+      {
+        "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+        "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+        "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+        "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+        "category": "due",
+        "status": "pending",
+        "priority": "critical",
+        "unique_user_count": 2,
+        "message_count": 2,
+        "follower_count": 2,
+        "related_questions": [
+          "Hạn nộp bài là khi nào?",
+          "22h nộp bài có còn được không?"
+        ],
+        "sources": [
+          {
+            "id": "59acfd558453f05de5fd3d0f",
+            "title": "Build Phase • Mô tả",
+            "type": "round_description",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          },
+          {
+            "id": "258ec5af3f2607fed6d54dc2",
+            "title": "Booklet đã cung cấp • tr. 10",
+            "type": "booklet",
+            "url": null,
+            "page": 10,
+            "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "13dd5b468c9442c91b4b685c",
+            "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+            "type": "update",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:34:53.457000Z"
+          },
+          {
+            "id": "af06198ed8a459bc85ab58f8",
+            "title": "Booklet đã cung cấp • tr. 6",
+            "type": "booklet",
+            "url": null,
+            "page": 6,
+            "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "4a92465eaa7941a5fe017123",
+            "title": "Build Phase • Cấu hình đóng bài",
+            "type": "settings",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          }
+        ],
+        "suggested_answer": "Mốc đóng cổng theo cấu hình hiện tại là 21:00 ngày 19/12/2026 (giờ Việt Nam). Vui lòng nộp trước mốc này.",
+        "official_answer": null,
+        "created_at": "2026-12-18T19:01:47.376313Z",
+        "updated_at": "2026-12-18T19:01:47.401016Z",
+        "resolved_at": null
+      }
+    ]
+  },
+  {
+    "step": "review",
+    "role": "organizer",
+    "method": "PATCH",
+    "path": "/issues/71514369-f107-49b7-a656-f536bfc4e2d1/status",
+    "body": {
+      "status": "under_review"
+    },
+    "response": {
+      "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+      "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+      "category": "due",
+      "status": "under_review",
+      "priority": "critical",
+      "unique_user_count": 2,
+      "message_count": 2,
+      "follower_count": 2,
+      "related_questions": [
+        "Hạn nộp bài là khi nào?",
+        "22h nộp bài có còn được không?"
+      ],
+      "sources": [
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "suggested_answer": "Mốc đóng cổng theo cấu hình hiện tại là 21:00 ngày 19/12/2026 (giờ Việt Nam). Vui lòng nộp trước mốc này.",
+      "official_answer": null,
+      "created_at": "2026-12-18T19:01:47.376313Z",
+      "updated_at": "2026-12-18T19:01:47.411756Z",
+      "resolved_at": null
+    }
+  },
+  {
+    "step": "publish",
+    "role": "organizer",
+    "method": "POST",
+    "path": "/issues/71514369-f107-49b7-a656-f536bfc4e2d1/resolve",
+    "body": {
+      "official_answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+      "source_ids": [
+        "13dd5b468c9442c91b4b685c",
+        "4a92465eaa7941a5fe017123"
+      ]
+    },
+    "response": {
+      "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+      "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+      "category": "due",
+      "status": "resolved",
+      "priority": "critical",
+      "unique_user_count": 2,
+      "message_count": 2,
+      "follower_count": 2,
+      "related_questions": [
+        "Hạn nộp bài là khi nào?",
+        "22h nộp bài có còn được không?"
+      ],
+      "sources": [
+        {
+          "id": "59acfd558453f05de5fd3d0f",
+          "title": "Build Phase • Mô tả",
+          "type": "round_description",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        },
+        {
+          "id": "258ec5af3f2607fed6d54dc2",
+          "title": "Booklet đã cung cấp • tr. 10",
+          "type": "booklet",
+          "url": null,
+          "page": 10,
+          "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "af06198ed8a459bc85ab58f8",
+          "title": "Booklet đã cung cấp • tr. 6",
+          "type": "booklet",
+          "url": null,
+          "page": 6,
+          "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+          "value": "2026-12-19T23:59:00+07:00",
+          "updated_at": null
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "suggested_answer": "Mốc đóng cổng theo cấu hình hiện tại là 21:00 ngày 19/12/2026 (giờ Việt Nam). Vui lòng nộp trước mốc này.",
+      "official_answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+      "created_at": "2026-12-18T19:01:47.376313Z",
+      "updated_at": "2026-12-18T19:01:47.418404Z",
+      "resolved_at": "2026-12-18T19:01:47.418404Z"
+    }
+  },
+  {
+    "step": "notificationA",
+    "role": "participant_a",
+    "method": "GET",
+    "path": "/notifications",
+    "body": null,
+    "response": [
+      {
+        "id": "98e9522e-e279-4ab5-a4cf-93990d7a34cd",
+        "title": "BTC đã xác nhận • Hạn nộp bài chính xác là khi nào? · Build Phase",
+        "body": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+        "issue_id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+        "conversation_id": "90d6fc79-1286-4439-ae1b-50615adb1913",
+        "is_read": false,
+        "created_at": "2026-12-18T19:01:47.418404Z"
+      }
+    ]
+  },
+  {
+    "step": "notificationB",
+    "role": "participant_b",
+    "method": "GET",
+    "path": "/notifications",
+    "body": null,
+    "response": [
+      {
+        "id": "1c357f19-28f6-4581-88bc-0007614f2eb2",
+        "title": "BTC đã xác nhận • Hạn nộp bài chính xác là khi nào? · Build Phase",
+        "body": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+        "issue_id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+        "conversation_id": "64899075-85bd-49ec-b288-e4c4d9253fdd",
+        "is_read": false,
+        "created_at": "2026-12-18T19:01:47.418404Z"
+      }
+    ]
+  },
+  {
+    "step": "read",
+    "role": "participant_a",
+    "method": "PATCH",
+    "path": "/notifications/98e9522e-e279-4ab5-a4cf-93990d7a34cd/read",
+    "body": null,
+    "response": {
+      "id": "98e9522e-e279-4ab5-a4cf-93990d7a34cd",
+      "title": "BTC đã xác nhận • Hạn nộp bài chính xác là khi nào? · Build Phase",
+      "body": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+      "issue_id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+      "conversation_id": "90d6fc79-1286-4439-ae1b-50615adb1913",
+      "is_read": true,
+      "created_at": "2026-12-18T19:01:47.418404Z"
+    }
+  },
+  {
+    "step": "history",
+    "role": "participant_a",
+    "method": "GET",
+    "path": "/conversations/90d6fc79-1286-4439-ae1b-50615adb1913",
+    "body": null,
+    "response": [
+      {
+        "id": "76df42e9-3954-48e7-b659-d40e9e3c6f6e",
+        "role": "user",
+        "content": "Hạn nộp bài là khi nào?",
+        "response": null,
+        "created_at": "2026-12-18T19:01:47.369851Z"
+      },
+      {
+        "id": "8cf94117-524b-496e-a307-b85d19164c50",
+        "role": "assistant",
+        "content": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+        "response": {
+          "message_id": "8cf94117-524b-496e-a307-b85d19164c50",
+          "conversation_id": "90d6fc79-1286-4439-ae1b-50615adb1913",
+          "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+          "type": "verified",
+          "answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+          "sources": [
+            {
+              "id": "3d9677b4-c6ca-48ba-a184-b3627e75172b",
+              "title": "BTC • Xác nhận trong hệ thống thử nghiệm",
+              "type": "official_answer",
+              "url": null,
+              "page": null,
+              "excerpt": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+              "value": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+              "updated_at": "2026-12-18T19:01:47.418404Z"
+            },
+            {
+              "id": "13dd5b468c9442c91b4b685c",
+              "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+              "type": "update",
+              "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+              "page": null,
+              "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+              "value": "2026-12-19T21:00:00+07:00",
+              "updated_at": "2026-12-17T02:34:53.457000Z"
+            },
+            {
+              "id": "4a92465eaa7941a5fe017123",
+              "title": "Build Phase • Cấu hình đóng bài",
+              "type": "settings",
+              "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+              "page": null,
+              "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+              "value": "2026-12-19T21:00:00+07:00",
+              "updated_at": "2026-12-17T02:23:54.776000Z"
+            }
+          ],
+          "recommended_action": null,
+          "issue": {
+            "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+            "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+            "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+            "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+            "category": "due",
+            "status": "resolved",
+            "priority": "critical",
+            "unique_user_count": 2,
+            "message_count": 2,
+            "follower_count": 2,
+            "related_questions": [],
+            "sources": [
+              {
+                "id": "59acfd558453f05de5fd3d0f",
+                "title": "Build Phase • Mô tả",
+                "type": "round_description",
+                "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+                "page": null,
+                "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+                "value": "2026-12-19T21:00:00+07:00",
+                "updated_at": "2026-12-17T02:23:54.776000Z"
+              },
+              {
+                "id": "258ec5af3f2607fed6d54dc2",
+                "title": "Booklet đã cung cấp • tr. 10",
+                "type": "booklet",
+                "url": null,
+                "page": 10,
+                "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+                "value": "2026-12-19T23:59:00+07:00",
+                "updated_at": null
+              },
+              {
+                "id": "13dd5b468c9442c91b4b685c",
+                "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+                "type": "update",
+                "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+                "page": null,
+                "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+                "value": "2026-12-19T21:00:00+07:00",
+                "updated_at": "2026-12-17T02:34:53.457000Z"
+              },
+              {
+                "id": "af06198ed8a459bc85ab58f8",
+                "title": "Booklet đã cung cấp • tr. 6",
+                "type": "booklet",
+                "url": null,
+                "page": 6,
+                "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+                "value": "2026-12-19T23:59:00+07:00",
+                "updated_at": null
+              },
+              {
+                "id": "4a92465eaa7941a5fe017123",
+                "title": "Build Phase • Cấu hình đóng bài",
+                "type": "settings",
+                "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+                "page": null,
+                "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+                "value": "2026-12-19T21:00:00+07:00",
+                "updated_at": "2026-12-17T02:23:54.776000Z"
+              }
+            ],
+            "suggested_answer": null,
+            "official_answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+            "created_at": "2026-12-18T19:01:47.376313Z",
+            "updated_at": "2026-12-18T19:01:47.418404Z",
+            "resolved_at": "2026-12-18T19:01:47.418404Z"
+          }
+        },
+        "created_at": "2026-12-18T19:01:47.370069Z"
+      }
+    ]
+  },
+  {
+    "step": "verified",
+    "role": "participant_b",
+    "method": "POST",
+    "path": "/chat",
+    "body": {
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "conversation_id": null,
+      "message": "Hạn nộp chính xác là khi nào?"
+    },
+    "response": {
+      "message_id": "98e39fc4-26cc-48ec-8536-415252d250c2",
+      "conversation_id": "6e856935-4f9f-4ad6-8bef-3694bc000715",
+      "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+      "type": "verified",
+      "answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+      "sources": [
+        {
+          "id": "3d9677b4-c6ca-48ba-a184-b3627e75172b",
+          "title": "BTC • Xác nhận trong hệ thống thử nghiệm",
+          "type": "official_answer",
+          "url": null,
+          "page": null,
+          "excerpt": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+          "value": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+          "updated_at": "2026-12-18T19:01:47.418404Z"
+        },
+        {
+          "id": "13dd5b468c9442c91b4b685c",
+          "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+          "type": "update",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:34:53.457000Z"
+        },
+        {
+          "id": "4a92465eaa7941a5fe017123",
+          "title": "Build Phase • Cấu hình đóng bài",
+          "type": "settings",
+          "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+          "page": null,
+          "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+          "value": "2026-12-19T21:00:00+07:00",
+          "updated_at": "2026-12-17T02:23:54.776000Z"
+        }
+      ],
+      "recommended_action": null,
+      "issue": {
+        "id": "71514369-f107-49b7-a656-f536bfc4e2d1",
+        "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+        "title": "Hạn nộp bài chính xác là khi nào? · Build Phase",
+        "summary": "Cấu hình cổng nộp bài và thông báo của BTC cùng ghi 21:00 ngày 19/12/2026. Bản booklet được tải lên ghi 23:59 ngày 19/12/2026 (giờ Việt Nam). Có thể tài liệu thuộc phiên bản khác. Mình chưa thể khẳng định cổng vẫn mở sau mốc sớm hơn.",
+        "category": "due",
+        "status": "resolved",
+        "priority": "critical",
+        "unique_user_count": 2,
+        "message_count": 2,
+        "follower_count": 2,
+        "related_questions": [],
+        "sources": [
+          {
+            "id": "59acfd558453f05de5fd3d0f",
+            "title": "Build Phase • Mô tả",
+            "type": "round_description",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Sau buổi Kickoff, các đội chính thức bước vào giai đoạn xây dựng sản phẩm. Trong 72 giờ, mỗi đội phát triển một sản phẩm có thể vận hành thực tế, được phép sử dụng công cụ AI, no-code hoặc bất kỳ công cụ nào phù hợp. Pitch deck (tối đa 10 slide) cần được nộp trên hustly trước 21:00 ngày 19/12/2026. Bài nộp sau thời hạn sẽ không được tiếp nhận.",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          },
+          {
+            "id": "258ec5af3f2607fed6d54dc2",
+            "title": "Booklet đã cung cấp • tr. 10",
+            "type": "booklet",
+            "url": null,
+            "page": 10,
+            "excerpt": "TIMELINE ▸ Timeline Timeline & judging & judging Toàn bộ hackathon diễn ra trên Discord của hustlyspace. 16/12 Kickoff Công bố đề và 10 tài khoản demo BTC. Bắt đầu build. 19/12 23:59 Hạn nộp bài Gửi link thư mục Drive qua form trên hustlyspace. 20/12 12:00 Công bố top 8 Danh sách 8 đội vào Demo Day. 20/12 15:00 Demo Day Top 8 trình bày trước giám khảo. Công bố kết quả chung cuộc. HOW WE JUDGE Qualifying round Qualifying round BTC chấm bài nộp và chọn top 8 vào Demo Day. Demo Day Demo Day Mỗi đội có 5 phút demo và 3 phút hỏi đáp. Giám khảo chấm lại từ đầu theo rubric. ✦ ✦ hustlyspace.com 10 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "13dd5b468c9442c91b4b685c",
+            "title": "📢 HACK@HUSTLY | IMPORTANT DATES",
+            "type": "update",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "Các đội thi lưu ý những mốc thời gian quan trọng sắp tới của HACK@HUSTLY: 21:00 – 19/12/2026: Deadline nộp sản phẩm. 12:00 – 20/12/2026: Công bố kết quả các đội vào vòng Demo Day. Kết quả sẽ được thông báo trên tất cả các nền tảng, và sẽ có 1 buổi công bố nho nhỏ tại Discord (Chat room 1) 15:00 – 20/12/2026: Chính thức bắt đầu Demo Day. Địa điểm: Chat room 1 tại Discord của hustly BTC cũng gửi lại các bạn Booklet Final để các bạn follow nha: [ẩn] Link Discord: [ẩn] ⏰ Hãy đảm bảo hoàn thành và nộp sản phẩm đúng hạn. Chúc các đội thi có một Build Phase thật hiệu quả và bứt phá!",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:34:53.457000Z"
+          },
+          {
+            "id": "af06198ed8a459bc85ab58f8",
+            "title": "Booklet đã cung cấp • tr. 6",
+            "type": "booklet",
+            "url": null,
+            "page": 6,
+            "excerpt": "HOW TO SUBMIT ▸ Submission Submission checklist checklist Hoàn thành 4 bước dưới đây trước 23:59 ngày 19/12. 1 Tạo thư mục Google Drive, đặt tên theo định dạng TÊNĐỘI_HACK@HUSTLY_2026 VD: TeamABC_HACK@HUSTLY_2026 2 Đưa đúng 2 file vào thư mục Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype và repo (nếu có) ghi ngay dòng đầu memo. 3 Bật quyền chia sẻ thư mục Bất kỳ ai có đường liên kết đều xem được 4 Gửi link thư mục qua form trên hustlyspace EXAMPLE TeamABC_HACK@HUSTLY_2026/ ├─ FounderMemo.pdf └─ Video.mp4 Dòng đầu memo: Prototype: [ẩn] Repo: [ẩn] ✦ + hustlyspace.com 06 / 12",
+            "value": "2026-12-19T23:59:00+07:00",
+            "updated_at": null
+          },
+          {
+            "id": "4a92465eaa7941a5fe017123",
+            "title": "Build Phase • Cấu hình đóng bài",
+            "type": "settings",
+            "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+            "page": null,
+            "excerpt": "submissionCloseAt = 2026-12-19T14:00:00Z · 21:00 ngày 19/12/2026 (UTC+7)",
+            "value": "2026-12-19T21:00:00+07:00",
+            "updated_at": "2026-12-17T02:23:54.776000Z"
+          }
+        ],
+        "suggested_answer": null,
+        "official_answer": "BTC xác nhận hạn nộp bài lúc 21:00 ngày 19/12/2026, giờ Việt Nam.",
+        "created_at": "2026-12-18T19:01:47.376313Z",
+        "updated_at": "2026-12-18T19:01:47.418404Z",
+        "resolved_at": "2026-12-18T19:01:47.418404Z"
+      }
+    }
+  }
+]
