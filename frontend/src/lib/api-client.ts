@@ -110,9 +110,7 @@ async function request<T>(
     throw new ApiError(
       0,
       "NETWORK_ERROR",
-      "Không thể kết nối tới máy chủ Hustly Ask. Hãy kiểm tra backend đang chạy tại " +
-        API_BASE_URL +
-        " và thử lại."
+      "Hustly Ask đang tạm thời không kết nối được. Nội dung của bạn vẫn được giữ, hãy thử lại sau ít giây."
     );
   }
   clearTimeout(timer);
@@ -131,14 +129,29 @@ async function request<T>(
   if (!res.ok) {
     const errPayload = parsed as Partial<ApiErrorPayload> | null;
     const code = errPayload?.error?.code || `HTTP_${res.status}`;
-    const message =
-      errPayload?.error?.message ||
-      `Yêu cầu thất bại (mã ${res.status}). Vui lòng thử lại.`;
-    throw new ApiError(res.status, code, message);
+    throw new ApiError(res.status, code, friendlyMessage(res.status, errPayload));
   }
 
   return parsed as T;
 }
+
+/** User-facing text only: contract messages (written in Vietnamese for people) pass
+ *  through for 4xx; server errors, rate limits and raw framework payloads never do. */
+function friendlyMessage(
+  status: number,
+  payload: Partial<ApiErrorPayload> | null
+): string {
+  if (status === 429) return "Hệ thống đang bận, bạn thử lại sau vài giây nhé.";
+  if (status >= 500)
+    return "Hustly Ask đang gặp sự cố tạm thời. Nội dung của bạn vẫn được giữ, hãy thử lại.";
+  if (payload?.error?.code === "validation")
+    return "Nội dung gửi chưa hợp lệ. Bạn kiểm tra lại rồi thử lại nhé.";
+  const m = payload?.error?.message;
+  if (m && m.length < 300 && !/https?:\/\/|Traceback|Exception|\bat \w+\s*\(/.test(m)) return m;
+  if (status === 404) return "Không tìm thấy nội dung này, có thể nó đã được làm mới.";
+  return "Yêu cầu chưa thực hiện được. Vui lòng thử lại.";
+}
+
 
 /**
  * Centralized API Client — Single Module

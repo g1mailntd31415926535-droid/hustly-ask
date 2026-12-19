@@ -464,3 +464,65 @@ def test_b1_unedited_draft_cannot_be_published(x):
     )
     assert "unedited_draft" in json.dumps(r, ensure_ascii=False)
     assert x.chat("Em phải nộp những gì?", "participant_a")["type"] != "verified"
+
+
+def test_n2_inbox_prefers_final_version(x):
+    """QA N2: the newer booklet is the representative; the 16/12 copy with the same
+    value is not listed as competing evidence. The Build Phase conflict stays real."""
+    baseline_flow(x)
+    issue = x.issues()[0]
+    titles = [s["title"] for s in issue["sources"]]
+    assert any(t.startswith("Booklet Final") for t in titles), titles
+    assert not any(t.startswith("Booklet (bản 16/12)") for t in titles), titles
+    assert any("Build Phase" in t for t in titles), titles
+    r = x.chat("Em phải nộp những gì?", "participant_b")
+    assert r["type"] in ("conflict", "pending_verification")
+
+
+def test_n4_parts_carry_own_status_sources_and_question(x):
+    baseline_flow(x)
+    iid = x.issues()[0]["id"]
+    x.resolve(iid)
+    r = x.chat("Cần nộp những gì và hạn nộp là khi nào?", "participant_a")
+    assert r["type"] != "verified" and len(r["parts"]) == 2
+    kinds = {p["scope"]: p for p in r["parts"]}
+    sub, due = kinds["submission.required_files"], kinds["due.submission"]
+    assert sub["type"] == "verified" and sub["issue_id"] == iid and sub["source_ids"]
+    assert due["type"] == "answered" and due["basis"] == "official_notice"
+    assert due["source_ids"] and due["issue_id"] is None
+    assert all(p["question"] for p in r["parts"])
+    ids = {s["id"] for s in r["sources"]}
+    assert set(sub["source_ids"]) <= ids and set(due["source_ids"]) <= ids
+
+
+def test_n1_paraphrases_reach_same_scope_without_false_verified(x):
+    baseline_flow(x)
+    x.resolve(x.issues()[0]["id"])
+    for q in (
+        "Cần nộp những file gì cho Build Phase?",
+        "What do we need to submit for Build Phase?",
+        "Nộp bài gồm những gì?",
+        "can nop j",
+    ):
+        r = x.chat(q, "participant_b")
+        assert r["type"] == "verified" and r["scope"] == "submission.required_files", (q, r["type"], r["scope"])
+    for q in (
+        "nop xong sua link dc ko",
+        "Pitch deck vượt số slide có bị trừ điểm không?",
+        "Nộp bài muộn có bị trừ điểm không?",
+    ):
+        r = x.chat(q, "participant_b")
+        assert r["type"] != "verified", (q, r["scope"])
+
+
+def test_model_routed_part_to_resolved_scope_tells_the_truth(x, monkeypatch):
+    """Real-LLM finding: a model-routed paraphrase of a resolved scope must not keep
+    pre-decision text such as 'BTC chưa xác nhận', and must not get the badge."""
+    import app.qa as qa
+    baseline_flow(x)
+    x.resolve(x.issues()[0]["id"])
+    monkeypatch.setattr(qa, "nearest", lambda q, model: "format")
+    r = x.chat("bài thi mình cần chuẩn bị mấy thứ để gửi vậy?", "participant_b")
+    assert r["type"] != "verified"
+    assert "chưa xác nhận" not in r["answer"].lower()
+    assert "đã chốt" in r["answer"]

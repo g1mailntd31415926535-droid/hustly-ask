@@ -20,7 +20,13 @@ import {
   MessageSquarePlus,
   RefreshCw,
 } from "lucide-react";
-import type { AnswerHistoryEntry, ChatResponse, Issue, Source } from "@/types/api";
+import type {
+  AnswerHistoryEntry,
+  AnswerPart,
+  ChatResponse,
+  Issue,
+  Source,
+} from "@/types/api";
 import { formatDateTimeVN, formatSourceValueVN } from "@/lib/date";
 import { cn, getIssueStatusMeta, pickConflictPair } from "@/lib/utils";
 import { SourcesAccordion } from "./SourcesAccordion";
@@ -68,6 +74,14 @@ function ScopeChip({ label }: { label?: string | null }) {
 
 /** Neutral basis label for non-verified answers. Never green, never a check. */
 function BasisLabel({ response }: { response: ChatResponse }) {
+  if ((response.parts?.length ?? 0) > 1) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+        <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
+        <span>Nhiều ý · xem trạng thái từng ý bên dưới</span>
+      </span>
+    );
+  }
   if (response.basis === "official_notice") {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
@@ -190,6 +204,77 @@ function UnansweredParts({
             )}
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+const PART_META: Record<string, { label: string; cls: string; check?: boolean }> = {
+  verified: { label: "BTC đã xác minh ý này", cls: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10", check: true },
+  answered: { label: "Có nguồn", cls: "text-zinc-300 border-white/15 bg-white/[0.04]" },
+  conflict: { label: "Nguồn chưa khớp", cls: "text-amber-300 border-amber-500/30 bg-amber-500/10" },
+  pending_verification: { label: "Đang chờ BTC", cls: "text-sky-300 border-sky-500/30 bg-sky-500/10" },
+  insufficient_information: { label: "Chưa có nguồn", cls: "text-zinc-400 border-zinc-500/30 bg-white/[0.02]" },
+};
+
+/** Per-idea breakdown of a multi-part answer: each idea keeps its own status,
+ *  sources and action. Only an idea the organizer approved gets the green check. */
+function PartsBreakdown({
+  parts,
+  sources,
+  onAsk,
+  canAct,
+}: {
+  parts?: AnswerPart[];
+  sources: Source[];
+  onAsk?: (q: string) => void;
+  canAct: boolean;
+}) {
+  if (!parts || parts.length < 2) return null;
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  return (
+    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-2.5 text-[12px]">
+      <p className="font-semibold text-zinc-200">Trạng thái từng ý</p>
+      <p className="mt-0.5 text-[11px] text-zinc-500">
+        Câu hỏi có nhiều ý. Mỗi ý có căn cứ riêng, nhãn của ý này không áp dụng cho ý khác.
+      </p>
+      <ul className="mt-2 space-y-2">
+        {parts.map((p, i) => {
+          const official = p.type === "answered" && p.basis === "official_notice";
+          const meta = official
+            ? { label: "Theo thông báo chính thức", cls: "text-sky-300 border-sky-500/30 bg-sky-500/10" }
+            : PART_META[p.type] ?? PART_META.answered;
+          const refs = (p.source_ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Source[];
+          const open = p.type === "conflict" || p.type === "insufficient_information";
+          return (
+            <li key={(p.scope ?? "x") + i} className="rounded-md border border-white/[0.06] p-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="font-medium text-zinc-200">{p.scope_label}</span>
+                <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold", meta.cls)}>
+                  {"check" in meta && meta.check && <CheckCircle2 className="h-3 w-3" />}
+                  {meta.label}
+                </span>
+              </div>
+              {refs.length > 0 ? (
+                <p className="mt-1 text-[10.5px] text-zinc-500">
+                  Nguồn: {refs.map((r) => r.title).join(" · ")}
+                </p>
+              ) : (
+                <p className="mt-1 text-[10.5px] text-zinc-500">Chưa có nguồn cho ý này.</p>
+              )}
+              {canAct && onAsk && open && (
+                <button
+                  type="button"
+                  onClick={() => onAsk(p.question || p.scope_label)}
+                  className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-zinc-200 hover:border-white/30 hover:bg-white/[0.06]"
+                >
+                  <MessageSquarePlus className="h-3 w-3" />
+                  <span>Hỏi riêng ý này để gửi BTC</span>
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -465,8 +550,14 @@ export function ResponseCard({
 
         <NextStep text={recommended_action} tone="emerald" />
         <HistoryDisclosure entries={response.history} />
+        <PartsBreakdown
+          parts={response.parts}
+          sources={response.sources}
+          onAsk={onAskFollowUp}
+          canAct={canAct}
+        />
         <UnansweredParts
-          parts={response.unanswered_parts}
+          parts={(response.parts?.length ?? 0) > 1 ? [] : response.unanswered_parts}
           onAsk={onAskFollowUp}
           canAct={canAct}
         />
@@ -503,8 +594,14 @@ export function ResponseCard({
         />
 
         <HistoryDisclosure entries={response.history} />
+        <PartsBreakdown
+          parts={response.parts}
+          sources={response.sources}
+          onAsk={onAskFollowUp}
+          canAct={canAct}
+        />
         <UnansweredParts
-          parts={response.unanswered_parts}
+          parts={(response.parts?.length ?? 0) > 1 ? [] : response.unanswered_parts}
           onAsk={onAskFollowUp}
           canAct={canAct}
         />
@@ -543,8 +640,14 @@ export function ResponseCard({
           label="Trong lúc chờ: "
         />
         <HistoryDisclosure entries={response.history} />
+        <PartsBreakdown
+          parts={response.parts}
+          sources={response.sources}
+          onAsk={onAskFollowUp}
+          canAct={canAct}
+        />
         <UnansweredParts
-          parts={response.unanswered_parts}
+          parts={(response.parts?.length ?? 0) > 1 ? [] : response.unanswered_parts}
           onAsk={onAskFollowUp}
           canAct={canAct}
         />
@@ -587,8 +690,15 @@ export function ResponseCard({
 
         <Markdown className="text-[12.5px] text-zinc-300">{answer}</Markdown>
 
+        <PartsBreakdown
+          parts={response.parts}
+          sources={response.sources}
+          onAsk={onAskFollowUp}
+          canAct={canAct}
+        />
+
         <UnansweredParts
-          parts={response.unanswered_parts}
+          parts={(response.parts?.length ?? 0) > 1 ? [] : response.unanswered_parts}
           onAsk={onAskFollowUp}
           canAct={canAct}
         />
@@ -671,8 +781,14 @@ export function ResponseCard({
 
       <NextStep text={recommended_action} />
       <HistoryDisclosure entries={response.history} />
+      <PartsBreakdown
+        parts={response.parts}
+        sources={response.sources}
+        onAsk={onAskFollowUp}
+        canAct={canAct}
+      />
       <UnansweredParts
-        parts={response.unanswered_parts}
+        parts={(response.parts?.length ?? 0) > 1 ? [] : response.unanswered_parts}
         onAsk={onAskFollowUp}
         canAct={canAct}
       />

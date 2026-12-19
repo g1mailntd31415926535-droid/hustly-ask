@@ -122,6 +122,11 @@ class Part(BaseModel):
     scope_label: str
     type: Kind
     answer: str
+    basis: str = "none"
+    source_ids: list[str] = Field(default_factory=list)
+    issue_id: str | None = None
+    issue_status: str | None = None
+    question: str | None = None
 
 
 class ChatResponse(BaseModel):

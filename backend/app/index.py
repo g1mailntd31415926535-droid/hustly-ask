@@ -414,8 +414,24 @@ class Book:
                 s.get("published"),
                 identity=s["id"],
             )
+        newer = set()
         for f in o.get("facts", []):
             self.put(f["topic"], f["value"], by_id[f["source"]], self.round_id(f.get("round")))
+            newer.add((f["topic"], norm(str(f["value"]))))
+        # The newer document version restates these facts: it becomes the only
+        # representative; identical values from the older booklet are not shown as
+        # separate evidence (changed values are handled by `superseded` above).
+        for topic, val in newer:
+            for f in list(self.by.get(topic, [])):
+                ev = self.evidence[f["source_id"]]
+                if (
+                    ev["type"] == "booklet"
+                    and old_title
+                    and ev["title"].startswith(old_title)
+                    and norm(str(f["value"])) == val
+                ):
+                    self.by[topic].remove(f)
+                    self.facts.remove(f)
         for h in o.get("history", []):
             self.history[h["topic"]].append({k: v for k, v in h.items() if k != "topic"})
 

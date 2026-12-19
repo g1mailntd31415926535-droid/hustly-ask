@@ -99,6 +99,20 @@ export interface ChatResponse {
   verified_scope_label?: string | null;
   history?: AnswerHistoryEntry[];
   unanswered_parts?: string[];
+  /** One entry per idea of a multi-part question, each with its own status. */
+  parts?: AnswerPart[];
+}
+
+export interface AnswerPart {
+  scope: string | null;
+  scope_label: string;
+  type: ChatResponseType;
+  answer: string;
+  basis?: ChatBasis;
+  source_ids?: string[];
+  issue_id?: string | null;
+  issue_status?: string | null;
+  question?: string | null;
 }
 
 export type IssueStatus =

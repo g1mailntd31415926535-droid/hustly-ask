@@ -87,6 +87,9 @@ PATTERNS = [
     ("repo", "repo|repository|github"),
     (
         "format",
+        # Anchored paraphrases of "what must be submitted" (narrow on purpose: edit /
+        # penalty / slide / late questions are caught by PRIORITY before this runs).
+        "nop (nhung )?(file|tai lieu|thu|cai) (gi|nao)|(bai nop|nop bai|ho so( nop)?|bai thi) (bao )?gom (nhung )?(gi|cai gi)|nop (bai )?bao gom (nhung )?gi|what (do|does|should|must) (i|we|you|our team|my team|each team|teams?) (need to |have to |must )?submit|what (needs|has|have) to be submitted|"
         "format bai nop|nop file gi|what files|which files|which documents|required files|files? (are |is )?required|gui gi|gui nhung gi|nop tai lieu|what do i need to submit|pitch deck|slides?|nop (bai )?(gom |nhung |cai )?gi|ho so.*(gom|can|nop)|can chuan bi.*(nop|gi)|tai lieu can nop|yeu cau (nop|bai)|deliverables|what (do i |to |should i )?submit|submission (requirements|format)|bao nhieu file",
     ),
     ("video", "video|clip"),
@@ -119,8 +122,21 @@ PATTERNS = [
 ]
 
 
+# Common Vietnamese chat abbreviations, expanded token by token before matching.
+ABBR = {
+    "j": "gi", "gj": "gi", "dc": "duoc", "dk": "duoc", "ko": "khong", "k": "khong",
+    "kh": "khong", "hok": "khong", "khg": "khong", "bn": "bao nhieu", "ntn": "nhu the nao",
+    "tn": "the nao", "dl": "deadline", "ddl": "deadline", "nhg": "nhung", "ng": "nguoi",
+    "sp": "san pham", "bt": "biet", "vs": "voi", "mk": "minh",
+}
+
+
+def expand(n):
+    return " ".join(ABBR.get(w, w) for w in n.split())
+
+
 def intent(q, last=None):
-    n = norm(q)
+    n = expand(norm(q))
     # 1. Explicit status follow-ups refer directly to the previous conversation topic
     if (
         last
@@ -667,7 +683,10 @@ def analyze(b, q, last, provider, history=None, now=None):
             if nice:
                 p["ans"] = nice
         return [p]
-    return [part(b, *_decide(b, piece, t, provider, history, now), how) for t, piece, how in topics]
+    return [
+        dict(part(b, *_decide(b, piece, t, provider, history, now), how), q=piece)
+        for t, piece, how in topics
+    ]
 
 
 OPEN = ("pending_verification", "conflict", "insufficient_information")

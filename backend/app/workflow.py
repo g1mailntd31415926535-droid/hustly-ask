@@ -96,6 +96,17 @@ def finalize(c, sess, b, parts, q):
             if r and r["status"] == "resolved":
                 p["related"] = p["label"]
                 p["k"] = "other:" + sig(norm(q) or q)
+                # Never keep text written before the decision was known (it may say the
+                # organizer has not confirmed yet): state the truth, without the badge.
+                p["kind"] = "insufficient_information"
+                p["basis"] = "none"
+                p["history"] = []
+                p["refs"] = []
+                p["ans"] = (
+                    "BTC đã chốt một kết luận cho “" + p["label"] + "” trong lượt demo này. "
+                    "Câu hỏi của bạn có thể cùng ý nhưng mình chưa chắc, nên chưa gắn nhãn xác minh. "
+                    "Bạn hỏi lại rõ hơn (ví dụ: “Cần nộp những gì?”) để xem kết luận đó."
+                )
                 p["tip"] = (
                     "BTC đã có kết luận về “" + p["label"] + "”, nhưng chưa chắc trả lời đúng ý bạn. "
                     "Hãy hỏi rõ hơn hoặc gửi câu hỏi này cho BTC."
@@ -199,7 +210,17 @@ def answer(c, sess, b, parts, u, mid, cid, conversation_id):
         if len(shown) > 1
         else [],
         parts=[
-            dict(scope=p["scope"], scope_label=p["label"], type=p["kind"], answer=p["ans"])
+            dict(
+                scope=p["scope"],
+                scope_label=p["label"],
+                type=p["kind"],
+                answer=p["ans"],
+                basis=p.get("basis") or ("source" if p["refs"] else "none"),
+                source_ids=[r["id"] for r in p["refs"]],
+                issue_id=p["issue"]["id"] if p["issue"] else None,
+                issue_status=p["issue"]["status"] if p["issue"] else None,
+                question=p.get("q"),
+            )
             for p in shown
         ],
     )

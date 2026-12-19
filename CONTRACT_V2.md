@@ -64,3 +64,6 @@ Array<{
 - 19/12 Backend (theo yêu cầu Frontend): `Issue.viewer_has_joined: boolean` (người gọi đã có câu hỏi trong nhóm) và `Issue.viewer_is_following: boolean` (người gọi đang theo dõi), tính theo X-Demo-User của request; có trong mọi Issue (ChatResponse.issue, GET /issues, follow, report). Frontend bỏ đoán bằng chuỗi.
 - 19/12 Backend: `/demo/reset` cho MỌI vai demo trong phiên (bỏ organizer_only) vì phạm vi đã giới hạn đúng phiên trong `X-Demo-Session`; không header → 400 `session_required`. Frontend vẫn phải confirm trước khi gọi.
 - 19/12 Backend: `GET /issues` với vai participant chỉ trả issue người đó đã gửi hoặc theo dõi trong phiên hiện tại (gửi = tự động theo dõi); organizer thấy mọi issue của phiên.
+- 19/12 Coordinator: `parts[]` thêm (additive) `basis`, `source_ids` (tập con của `sources[].id`), `issue_id`, `issue_status`, `question` (đoạn câu hỏi của ý đó). Frontend hiển thị "Trạng thái từng ý" khi `parts.length > 1`; dấu xanh chỉ ở ý có `type == "verified"`.
+- 19/12 Coordinator: `POST /issues/{id}/resolve` trả 422 `unedited_draft` nếu `official_answer` vẫn là nháp liệt kê phương án ("Nháp để BTC chọn một…").
+- 19/12 Coordinator: khi bản Final có cùng chủ đề + cùng giá trị với booklet 16/12, chỉ bản Final làm nguồn; bản 16/12 chỉ còn trong `history` khi giá trị bị thay thế.
