@@ -526,3 +526,118 @@ def test_model_routed_part_to_resolved_scope_tells_the_truth(x, monkeypatch):
     assert r["type"] != "verified"
     assert "chưa xác nhận" not in r["answer"].lower()
     assert "đã chốt" in r["answer"]
+
+
+# ---------------------------------------------------------------- AI Inbox for BTC
+PARTICIPANT_VOICE = re.compile(r"\b(em|bạn|chào)\b|liên hệ BTC|chờ BTC", re.I)
+
+
+def test_inbox_summary_is_written_for_the_organizer(x):
+    """The report BTC reads is neutral: no greeting, no advice to contact BTC, no
+    guess, only this scope (no deadline mixed into the submission-files issue)."""
+    baseline_flow(x)
+    issue = x.issues()[0]
+    text = " ".join([issue["title"], issue["summary"], issue["decision_brief"]])
+    assert not PARTICIPANT_VOICE.search(text), text
+    assert issue["summary"].count(".") <= 3
+    assert "21:00" not in text and "23:59" not in text and "hạn nộp" not in text.lower()
+    assert "Pitch deck" in issue["summary"] and "Founder Memo" in issue["summary"]
+    assert issue["title"].startswith("Mâu thuẫn") and "Build Phase" in issue["title"]
+    assert issue["decision_brief"].endswith("?")
+
+
+def test_inbox_options_come_from_source_values_and_none_is_preselected(x):
+    baseline_flow(x)
+    issue = x.issues()[0]
+    opts = issue["decision_options"]
+    ids = {s["id"] for s in issue["sources"]}
+    values = {s["value"] for s in issue["sources"] if s["value"]}
+    real = [o for o in opts if o["id"] != "custom"]
+    assert {o["label"] for o in real} == values
+    assert all(set(o["source_ids"]) <= ids and o["source_ids"] for o in real)
+    assert opts[-1]["id"] == "custom" and opts[-1]["draft"] == ""
+    # each draft states one conclusion, never the both-options list
+    assert all(not o["draft"].startswith("Nháp để BTC") for o in real)
+    # participants never see the organizer options or the activity log
+    mine = x.req("GET", "/issues/" + issue["id"], "participant_a")
+    assert mine["decision_options"] == [] and mine["activity"] == []
+
+
+def test_inbox_structured_choice_is_validated_and_logged(x):
+    a, b, joined = baseline_flow(x)
+    iid = joined["id"]
+    issue = x.req("GET", "/issues/" + iid, "organizer")
+    pick = next(o for o in issue["decision_options"] if "Founder" in o["label"])
+    x.req(
+        "POST", "/issues/" + iid + "/resolve", "organizer",
+        dict(official_answer=pick["draft"], source_ids=pick["source_ids"], option_id="opt-99"), ok=422,
+    )
+    done = x.req(
+        "POST", "/issues/" + iid + "/resolve", "organizer",
+        dict(official_answer=pick["draft"], source_ids=pick["source_ids"], option_id=pick["id"]),
+    )
+    assert done["status"] == "resolved"
+    assert done["decision_basis_ids"] == pick["source_ids"]
+    assert [e["action"] for e in done["activity"]][-1] == "resolved"
+    # the chatbot now answers this scope with the published conclusion
+    assert x.chat("Em phải nộp những gì?", "participant_a")["type"] == "verified"
+
+
+def test_inbox_evidence_is_real_and_versioned(x):
+    """Sources carry the prepared captures: verbatim quote + image; the Final booklet
+    capture is tied to the exact PDF file named by the overlay."""
+    baseline_flow(x)
+    issue = x.issues()[0]
+    by_type = {s["type"]: s for s in issue["sources"]}
+    web = by_type["round_description"]["evidence"][0]
+    assert web["status"] == "ok" and web["kind"] == "web"
+    assert web["quote"].startswith("Pitch deck (tối đa 10 slide)")
+    assert web["image_url"].startswith("/evidence/") and web["highlights"]
+    book = by_type["booklet"]
+    assert book["excerpt_kind"] == "summary"  # the stored excerpt is not verbatim
+    first = book["evidence"][0]
+    assert first["primary"] and first["page"] == 6 and first["status"] == "ok"
+    assert first["document_title"] == "Booklet Final" and "Founder memo" in first["quote"]
+    for e in book["evidence"] + [web]:
+        assert (BASE.parent / "frontend/public" / e["image_url"].lstrip("/")).exists()
+
+
+def test_evidence_is_marked_stale_or_missing_instead_of_shown_as_current():
+    entry = next(e for e in RAW if e["item"]["id"] == HACK)
+    overlay = load_overlays(BASE / "data")[HACK]
+    reg = json.loads((BASE / "data/evidence/hack_hustly.json").read_text(encoding="utf8"))
+
+    def statuses(book):
+        return {i["id"]: i["status"] for items in book.media.values() for i in items}
+
+    ok = statuses(Book(entry, overlay, [reg]))
+    assert set(ok.values()) == {"ok"}
+    # 1. the web page text changed after capture
+    changed = copy.deepcopy(entry)
+    for r in changed["item"]["rounds"]:
+        r["description"] = (r["description"] or "").replace("tối đa 10 slide", "tối đa 12 slide")
+    assert statuses(Book(changed, overlay, [reg]))["web-build-phase"] == "stale"
+    # 2. a different PDF file than the one captured
+    other = copy.deepcopy(overlay)
+    for d in other["documents"]:
+        d["sha256"] = "0" * 64
+    assert statuses(Book(entry, other, [reg]))["final-p6-submit"] == "stale"
+    # 3. the document was never provided
+    gone = copy.deepcopy(reg)
+    for i in gone["items"]:
+        if i["id"] == "final-p6-submit":
+            i.update(status="missing_document", quote=None, image=None)
+    book = Book(entry, overlay, [gone])
+    item = next(i for items in book.media.values() for i in items if i["id"] == "final-p6-submit")
+    assert item["status"] == "missing" and item["image_url"] is None and item["quote"] is None
+
+
+def test_inbox_partial_information_says_what_is_missing(x):
+    r = x.chat(Q_SLIDE, "participant_a")
+    assert r["type"] == "insufficient_information"
+    x.report(r, "participant_a")
+    issue = x.issues()[0]
+    assert not PARTICIPANT_VOICE.search(issue["summary"])
+    if issue["sources"]:
+        assert "chỉ ghi" in issue["summary"] and "phần còn lại" in issue["summary"]
+    assert [o["id"] for o in issue["decision_options"]] == ["custom"]

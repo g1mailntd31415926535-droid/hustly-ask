@@ -84,6 +84,20 @@ def scope_of(k, b=None):
     return sid, label
 
 
+def load_evidence(folder):
+    """Prepared evidence registries (data/evidence/*.json, built offline by
+    tools/evidence/build-evidence.mjs): real images + verbatim quotes per source."""
+    out = {}
+    for f in sorted(Path(folder).glob("*.json")):
+        r = json.loads(f.read_text(encoding="utf8"))
+        out.setdefault(r["competition_id"], []).append(r)
+    return out
+
+
+def _flat(s):
+    return re.sub(r"\s+", " ", s or "").strip()
+
+
 def load_overlays(folder):
     """Structured, sourced corrections per competition (data/*_manual.json)."""
     out = {}
@@ -231,9 +245,13 @@ def dates(s, year):
 
 
 class Book:
-    def __init__(self, entry, overlay=None):
+    def __init__(self, entry, overlay=None, evidence=None):
         self.item = e = entry["item"]
         self.overlay = overlay or {}
+        self.raw = {}
+        self.locator = {}
+        self.kinds = {}
+        self.media = {}
         self.history = collections.defaultdict(list)
         self.superseded = []
         self.evidence = {}
@@ -372,6 +390,8 @@ class Book:
             )
             self.parse(body, sid, p.get("round_id"))
         self.apply_overlay()
+        for reg in evidence or []:
+            self.attach_media(reg)
         self.search = Search(
             [
                 self.evidence[c["source_id"]]["title"] + " " + c["text"]
@@ -435,8 +455,66 @@ class Book:
         for h in o.get("history", []):
             self.history[h["topic"]].append({k: v for k, v in h.items() if k != "topic"})
 
+    def attach_media(self, reg):
+        """Attach prepared evidence to the live sources it was captured from. Each item
+        is re-checked against the data loaded now: a web quote must still appear in the
+        source text, a PDF item must come from the exact document file (sha256) that the
+        overlay names. Anything else is kept but marked stale, never shown as current."""
+        docs = reg.get("documents", {})
+        known = {x["id"]: x for x in self.overlay.get("documents", [])}
+        for sid, loc in self.locator.items():
+            found = []
+            for it in reg.get("items", []):
+                want = it.get("locator") or {}
+                if (want.get("type"), want.get("identity")) != loc:
+                    continue
+                doc = docs.get(it.get("document") or "", {})
+                status = "ok" if it.get("status") == "ok" else "missing"
+                if status == "ok" and it["kind"] == "web":
+                    if _flat(it["quote"]) not in _flat(self.raw.get(sid)):
+                        status = "stale"
+                elif status == "ok" and it["kind"] == "pdf":
+                    if (known.get(it["document"]) or {}).get("sha256") != it.get("document_sha256"):
+                        status = "stale"
+                found.append(
+                    dict(
+                        id=it["id"],
+                        kind=it["kind"],
+                        label=it.get("label"),
+                        primary=bool(it.get("primary", True)),
+                        status=status,
+                        quote=it.get("quote") if status != "missing" else None,
+                        quote_origin=it.get("quote_origin"),
+                        page=it.get("page"),
+                        image_url=it.get("image") if status != "missing" else None,
+                        width=it.get("width"),
+                        height=it.get("height"),
+                        highlights=it.get("highlights") or [],
+                        captured_at=it.get("captured_at"),
+                        source_url=it.get("source_url") or doc.get("url"),
+                        document_title=doc.get("title"),
+                        document_version=doc.get("version"),
+                    )
+                )
+            if found:
+                found.sort(key=lambda x: (not x["primary"], x["status"] != "ok"))
+                self.media[sid] = found
+
     def src(self, typ, title, txt, page=None, updated=None, identity=""):
         sid = sig([self.cid, typ, title, txt, page, identity, updated])
+        self.raw.setdefault(sid, txt)
+        self.locator.setdefault(sid, (typ, identity or None))
+        # How far the excerpt can be trusted as the source's wording (kept outside
+        # self.evidence so source versions do not change): summary = structured
+        # cross-check, pdf_text = text extracted from a PDF, source_text = as published.
+        self.kinds.setdefault(
+            sid,
+            "summary"
+            if identity and any(x["id"] == identity for x in self.overlay.get("sources", []))
+            else "pdf_text"
+            if typ == "booklet"
+            else "source_text",
+        )
         if sid not in self.evidence:
             self.evidence[sid] = dict(
                 id=sid,

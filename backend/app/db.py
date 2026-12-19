@@ -111,6 +111,7 @@ issues = table(
     col("scope", nullable=True),
     col("scope_label", nullable=True),
     col("brief", nullable=True),
+    col("options", sa.JSON, True),
     sa.UniqueConstraint("active_key"),
 )
 questions = table(

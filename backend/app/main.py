@@ -18,7 +18,7 @@ from . import db as d
 from . import schema as s
 from . import workflow as w
 from .common import TZ, norm, now, redact, uid
-from .index import Book, load_overlays
+from .index import Book, load_evidence, load_overlays
 from .provider import Provider
 from .qa import analyze, choose, guide, main_part, match_open_other_topic, version
 
@@ -79,10 +79,12 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
             else json.loads((BASE / "data/public.json").read_text(encoding="utf8"))
         )
         extra = load_overlays(BASE / "data") if overlays is None else overlays
+        media = load_evidence(BASE / "data/evidence")
         for e in raw:
             s.Competition.model_validate(e["item"])
-            b = Book(e, extra.get(e["item"]["id"]))
+            b = Book(e, extra.get(e["item"]["id"]), media.get(e["item"]["id"]))
             catalog[b.cid] = b
+            w.SOURCES.update({k: (b.kinds.get(k), b.media.get(k, [])) for k in b.kinds})
         d.seed(store, catalog)
         yield
         store.dispose()
@@ -453,7 +455,14 @@ def create_app(database_url=None, demo=None, dataset=None, clock=None, overlays=
     def resolve(issue_id: str, body: s.Resolve, u: str = Depends(who), ns: str = Depends(sess)):
         with d.transaction(store, True) as c:
             return w.close(
-                c, ns, catalog, u, issue_id, body.official_answer, body.source_ids
+                c,
+                ns,
+                catalog,
+                u,
+                issue_id,
+                body.official_answer,
+                body.source_ids,
+                option_id=body.option_id,
             )
 
     @api.post("/issues/{issue_id}/reject", response_model=s.Issue)

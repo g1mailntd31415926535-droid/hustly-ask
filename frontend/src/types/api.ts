@@ -60,6 +60,45 @@ export interface Source {
   excerpt: string;
   value: string | null;
   updated_at: string | null;
+  /** How far the excerpt is the source's own wording (summary = structured, not verbatim). */
+  excerpt_kind?: "summary" | "pdf_text" | "source_text";
+  /** Prepared real captures (PDF crop / page screenshot) with verbatim quotes. */
+  evidence?: EvidenceCapture[];
+}
+
+export interface EvidenceCapture {
+  id: string;
+  kind: "pdf" | "web";
+  label: string | null;
+  primary: boolean;
+  status: "ok" | "stale" | "missing";
+  quote: string | null;
+  quote_origin: string | null;
+  page: number | null;
+  image_url: string | null;
+  width: number | null;
+  height: number | null;
+  /** [x, y, w, h] as fractions of the image. */
+  highlights: number[][];
+  captured_at: string | null;
+  source_url: string | null;
+  document_title: string | null;
+  document_version: string | null;
+}
+
+export interface DecisionOption {
+  id: string;
+  label: string;
+  detail: string | null;
+  source_ids: string[];
+  draft: string;
+}
+
+export interface IssueActivity {
+  action: string;
+  label: string;
+  actor: string;
+  at: string;
 }
 
 export type ChatResponseType =
@@ -150,6 +189,9 @@ export interface Issue {
   scope_label?: string | null;
   /** 1–2 câu: BTC cần quyết định điều gì. */
   decision_brief?: string | null;
+  decision_options?: DecisionOption[];
+  decision_basis_ids?: string[];
+  activity?: IssueActivity[];
   /** Số câu hỏi đã được chuyển vào nhóm. */
   question_count?: number;
 }
@@ -221,6 +263,7 @@ export interface UpdateIssueStatusBody {
 export interface ResolveIssueBody {
   official_answer: string;
   source_ids: string[];
+  option_id?: string | null;
 }
 
 export interface RejectIssueBody {

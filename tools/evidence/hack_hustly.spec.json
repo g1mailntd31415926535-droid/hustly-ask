@@ -1,0 +1,122 @@
+{
+  "competition_id": "1bc0393a-5b01-4608-9a4d-13d2ec9d479e",
+  "root": "../..",
+  "image_dir": "frontend/public/evidence/hack",
+  "image_url_prefix": "/evidence/hack/",
+  "registry": "backend/data/evidence/hack_hustly.json",
+  "documents": {
+    "booklet_final": {
+      "title": "Booklet Final",
+      "version": "2026-12-17",
+      "file": "HACK-HUSTLY-Booklet-Final-2026-12-17.pdf",
+      "url": "https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing",
+      "sha256": "bfbd50bb818719b9e64c1d5d6391b4769b3bfc235c54c8d73ce7ec153b292e3f"
+    },
+    "booklet_v1": {
+      "title": "Booklet (bản 16/12)",
+      "version": "2026-12-16",
+      "url": "https://drive.google.com/file/d/135t2lWH7wPybwoQftn5X1wxTCDIu8hdI/view"
+    }
+  },
+  "items": [
+    {
+      "id": "final-p6-submit",
+      "kind": "pdf",
+      "document": "booklet_final",
+      "locator": {
+        "type": "booklet",
+        "identity": "final_submit"
+      },
+      "label": "Submission checklist · bước 2",
+      "page": 6,
+      "quote_lines": [
+        "Đưa đúng 2 file vào thư mục",
+        "Founder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype",
+        "và repo (nếu có) ghi ngay dòng đầu memo."
+      ],
+      "expected_quote": "Đưa đúng 2 file vào thư mục\nFounder memo (tối đa 1 trang A4) và video demo (tối đa 3 phút). Link prototype\nvà repo (nếu có) ghi ngay dòng đầu memo.",
+      "pad": 16
+    },
+    {
+      "id": "final-p5-what",
+      "kind": "pdf",
+      "document": "booklet_final",
+      "locator": {
+        "type": "booklet",
+        "identity": "final_submit"
+      },
+      "label": "What to submit",
+      "primary": false,
+      "page": 5,
+      "quote_lines": [
+        "Prototype Link bấm thử được, đi hết flow chính (Figma, no-code hay web",
+        "đều được). Ảnh tĩnh và slide không tính. Link phải mở được đến",
+        "hết 20/12.",
+        "Repo Nice to have. Link GitHub public, có README hướng dẫn chạy.",
+        "Video Tối đa 3 phút, trình bày ý tưởng và cách sản phẩm hoạt động.",
+        "Hình thức tự do: quay màn hình, thuyết minh, quay mặt,",
+        "motion…",
+        "Founder memo Tối đa 1 trang A4, theo khung ở trang 07. Dòng đầu ghi link",
+        "prototype và repo (nếu có)."
+      ],
+      "context_lines": [
+        "WHAT TO SUBMIT"
+      ],
+      "pad": 16
+    },
+    {
+      "id": "final-p6-deadline",
+      "kind": "pdf",
+      "document": "booklet_final",
+      "locator": {
+        "type": "booklet",
+        "identity": "final_due"
+      },
+      "label": "Submission checklist",
+      "page": 6,
+      "quote_lines": [
+        "Hoàn thành 4 bước dưới đây trước 21:00 ngày 19/12."
+      ],
+      "expected_quote": "Hoàn thành 4 bước dưới đây trước 21:00 ngày 19/12.",
+      "context_lines": [],
+      "pad": 16
+    },
+    {
+      "id": "final-p10-deadline",
+      "kind": "pdf",
+      "document": "booklet_final",
+      "locator": {
+        "type": "booklet",
+        "identity": "final_due"
+      },
+      "label": "Timeline",
+      "primary": false,
+      "page": 10,
+      "quote_lines": [
+        "19/12",
+        "21:00",
+        "Hạn nộp bài",
+        "Gửi link thư mục Drive qua form trên hustlyspace."
+      ],
+      "pad": 26
+    },
+    {
+      "id": "web-build-phase",
+      "kind": "web",
+      "locator": {
+        "type": "round_description",
+        "identity": "7ec13f47-a0d2-4424-a86a-3ee3a235aaa1"
+      },
+      "label": "Trang cuộc thi · mục Rounds · Build Phase",
+      "url": "https://www.hustlyspace.com/c/6Egf9ne6yu",
+      "quote": "Pitch deck (tối đa 10 slide) cần được nộp trên hustly",
+      "container_text": "Build Phase",
+      "viewport": [
+        1280,
+        900
+      ],
+      "max_height": 420,
+      "pad": 10
+    }
+  ]
+}

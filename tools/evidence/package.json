@@ -1,0 +1,8 @@
+{
+  "name": "hustly-ask-evidence-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline script: crop real evidence images from source PDFs/pages. Never runs in the request path.",
+  "scripts": { "build": "node build-evidence.mjs" },
+  "devDependencies": { "pdfjs-dist": "4.10.38" }
+}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
@@ -67,6 +68,9 @@ export function FloatingAssistant() {
   const demoUser = useDemoStore((s) => s.demoUser);
   const sessionId = useSessionStore((s) => s.sessionId);
   const isOrganizer = demoUser === "organizer";
+  // In the organizer workspace the launcher stays small, bottom-left and never
+  // shows the first-visit hint, so it cannot cover content or the publish bar.
+  const onOrganizerPage = (usePathname() || "").startsWith("/organizer");
   const { pushToast } = useToast();
 
   const [showNudge, setShowNudge] = useState(false);
@@ -815,7 +819,7 @@ export function FloatingAssistant() {
       </AnimatePresence>
 
       {/* First-visit nudge so newcomers know the AI guide is there */}
-      {!isOpen && showNudge && !isOrganizer && (
+      {!isOpen && showNudge && !isOrganizer && !onOrganizerPage && (
         <div className="fixed bottom-[86px] right-5 z-50 max-w-[250px] rounded-2xl border border-white/15 bg-[#101216] p-3 pr-7 text-[13px] leading-snug text-zinc-200 shadow-[0_8px_28px_rgba(0,0,0,0.6)]">
           <button
             type="button"
@@ -849,7 +853,10 @@ export function FloatingAssistant() {
         aria-label={isOpen ? "Đóng Hustly Ask" : "Mở Hustly Ask"}
         aria-expanded={isOpen}
         className={cn(
-          "fixed bottom-5 right-5 z-50 h-[58px] w-[58px] items-center justify-center rounded-full border border-white/20 bg-[#101216] text-white shadow-[0_8px_28px_rgba(0,0,0,0.6)] transition-colors hover:border-white/40 hover:bg-[#171a21]",
+          "fixed z-50 items-center justify-center rounded-full border border-white/20 bg-[#101216] text-white shadow-[0_8px_28px_rgba(0,0,0,0.6)] transition-colors hover:border-white/40 hover:bg-[#171a21]",
+          onOrganizerPage && !isOpen
+            ? "bottom-24 left-3 h-11 w-11 sm:bottom-4 sm:left-16"
+            : "bottom-5 right-5 h-[58px] w-[58px]",
           isOpen ? "hidden sm:flex" : "flex"
         )}
       >

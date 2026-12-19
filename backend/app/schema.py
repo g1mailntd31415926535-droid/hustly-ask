@@ -58,6 +58,27 @@ class Page(BaseModel):
     page_size: int
 
 
+class Evidence(BaseModel):
+    """A prepared, real capture of where a source states something."""
+
+    id: str
+    kind: Literal["pdf", "web"]
+    label: str | None = None
+    primary: bool = True
+    status: Literal["ok", "stale", "missing"]
+    quote: str | None = None
+    quote_origin: str | None = None
+    page: int | None = None
+    image_url: str | None = None
+    width: int | None = None
+    height: int | None = None
+    highlights: list[list[float]] = Field(default_factory=list)
+    captured_at: str | None = None
+    source_url: str | None = None
+    document_title: str | None = None
+    document_version: str | None = None
+
+
 class Source(BaseModel):
     id: str
     title: str
@@ -67,6 +88,23 @@ class Source(BaseModel):
     excerpt: str
     value: str | None
     updated_at: AwareDatetime | None
+    excerpt_kind: Literal["summary", "pdf_text", "source_text"] = "source_text"
+    evidence: list[Evidence] = Field(default_factory=list)
+
+
+class DecisionOption(BaseModel):
+    id: str
+    label: str
+    detail: str | None = None
+    source_ids: list[str] = Field(default_factory=list)
+    draft: str = ""
+
+
+class Activity(BaseModel):
+    action: str
+    label: str
+    actor: str
+    at: AwareDatetime
 
 
 Status = Literal["pending", "under_review", "resolved", "rejected"]
@@ -93,6 +131,9 @@ class Issue(BaseModel):
     scope: str | None = None
     scope_label: str | None = None
     decision_brief: str | None = None
+    decision_options: list[DecisionOption] = Field(default_factory=list)
+    decision_basis_ids: list[str] = Field(default_factory=list)
+    activity: list[Activity] = Field(default_factory=list)
     created_at: AwareDatetime
     updated_at: AwareDatetime
     resolved_at: AwareDatetime | None
@@ -218,6 +259,7 @@ class Review(In):
 class Resolve(In):
     official_answer: str = Field(min_length=1, max_length=2500)
     source_ids: list[str] = Field(default_factory=list, max_length=25)
+    option_id: str | None = Field(default=None, max_length=40)
 
 
 class Reject(In):

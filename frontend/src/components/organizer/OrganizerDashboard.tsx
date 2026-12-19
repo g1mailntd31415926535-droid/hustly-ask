@@ -5,15 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
-  CheckCircle2,
-  Clock,
   Inbox,
-  MessageSquare,
   Search,
   ShieldAlert,
   Sparkles,
   Trophy,
-  Users,
 } from "lucide-react";
 import { HACK_HUSTLY_ID } from "@/lib/constants";
 import { useCompetitions, useIssues } from "@/hooks/use-api";
@@ -33,6 +29,10 @@ export function OrganizerDashboard() {
   const setDemoUser = useDemoStore((s) => s.setDemoUser);
 
   const [tab, setTab] = useState<DashboardTab>("ai_inbox");
+  // The server cannot see this browser's demo session: render the loading state
+  // until mounted so the first client render matches the server HTML.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [priorityFilter, setPriorityFilter] = useState<string>("");
   const [competitionFilter, setCompetitionFilter] = useState<string>("");
@@ -97,26 +97,20 @@ export function OrganizerDashboard() {
   const selectedIssue =
     filteredIssues.find((i) => i.id === selectedIssueId) || null;
 
-  const stats = useMemo(() => {
-    const pending = allIssues.filter(
-      (i) => i.status === "pending" || i.status === "under_review"
-    );
-    const resolved = allIssues.filter((i) => i.status === "resolved");
-    const affectedUsers = allIssues.reduce(
-      (sum, i) => sum + i.unique_user_count,
-      0
-    );
-    const totalMessages = allIssues.reduce(
-      (sum, i) => sum + i.message_count,
-      0
-    );
-    return {
-      pendingCount: pending.length,
-      resolvedCount: resolved.length,
-      affectedUsers,
-      totalMessages,
-    };
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { "": allIssues.length };
+    for (const i of allIssues) c[i.status] = (c[i.status] || 0) + 1;
+    return c;
   }, [allIssues]);
+
+  const stats = useMemo(
+    () => ({
+      pendingCount: allIssues.filter(
+        (i) => i.status === "pending" || i.status === "under_review"
+      ).length,
+    }),
+    [allIssues]
+  );
 
   const hostedCompetitions = useMemo(() => {
     const items = (compsData?.items ?? []).map(normalizeCompetitionForDisplay);
@@ -128,22 +122,74 @@ export function OrganizerDashboard() {
   }, [compsData]);
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 pb-20 pt-7 md:px-6">
+    <main className="mx-auto max-w-[1600px] px-4 pb-20 pt-5 md:px-6">
       {/* Page Header matching 11_your_activities.png */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
             Organizer Dashboard
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Quản lý cuộc thi bạn tổ chức và xác minh các thắc mắc thí sinh qua{" "}
-            <span className="font-semibold text-white">AI Inbox</span>.
+          <p className="mt-0.5 text-[13px] text-zinc-400">
+            AI tổng hợp và tìm bằng chứng. BTC quyết định cuối cùng.
           </p>
         </div>
 
+        {/* Segmented Main Tabs */}
+        <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+          <button
+            type="button"
+            onClick={() => setTab("ai_inbox")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
+              tab === "ai_inbox"
+                ? "bg-white text-[#14161a] shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            )}
+          >
+            <Inbox className="h-4 w-4" />
+            <span>AI Inbox</span>
+            {stats.pendingCount > 0 && (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                  tab === "ai_inbox"
+                    ? "bg-amber-500 text-zinc-950"
+                    : "bg-amber-500/20 text-amber-300"
+                )}
+              >
+                {stats.pendingCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("hosted")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
+              tab === "hosted"
+                ? "bg-white text-[#14161a] shadow-sm"
+                : "text-zinc-400 hover:text-white"
+            )}
+          >
+            <Trophy className="h-4 w-4" />
+            <span>Competitions You&apos;ve Hosted</span>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                tab === "hosted"
+                  ? "bg-zinc-900/15 text-zinc-900"
+                  : "bg-white/10 text-zinc-300"
+              )}
+            >
+              {hostedCompetitions.length}
+            </span>
+          </button>
+        </div>
+
         {/* Helpful reminder if currently viewing as Participant */}
-        {demoUser !== "organizer" && (
-          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
+        {mounted && demoUser !== "organizer" && (
+          <div className="ml-auto flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
             <span>
               Vai trò thí sinh chỉ xem được các yêu cầu bạn đang theo dõi. Chuyển
@@ -158,59 +204,6 @@ export function OrganizerDashboard() {
             </button>
           </div>
         )}
-      </div>
-
-      {/* Segmented Main Tabs matching 11_your_activities.png */}
-      <div className="mb-6 inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
-        <button
-          type="button"
-          onClick={() => setTab("ai_inbox")}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
-            tab === "ai_inbox"
-              ? "bg-white text-[#14161a] shadow-sm"
-              : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <Inbox className="h-4 w-4" />
-          <span>AI Inbox</span>
-          {stats.pendingCount > 0 && (
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                tab === "ai_inbox"
-                  ? "bg-amber-500 text-zinc-950"
-                  : "bg-amber-500/20 text-amber-300"
-              )}
-            >
-              {stats.pendingCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTab("hosted")}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
-            tab === "hosted"
-              ? "bg-white text-[#14161a] shadow-sm"
-              : "text-zinc-400 hover:text-white"
-          )}
-        >
-          <Trophy className="h-4 w-4" />
-          <span>Competitions You&apos;ve Hosted</span>
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[11px] font-bold",
-              tab === "hosted"
-                ? "bg-zinc-900/15 text-zinc-900"
-                : "bg-white/10 text-zinc-300"
-            )}
-          >
-            {hostedCompetitions.length}
-          </span>
-        </button>
       </div>
 
       {tab === "hosted" ? (
@@ -253,64 +246,9 @@ export function OrganizerDashboard() {
           </div>
         </section>
       ) : (
-        <div className="space-y-5">
-          {/* KPI Metrics Strip */}
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Chờ BTC xác minh</span>
-                <Clock className="h-4 w-4 text-amber-400" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-amber-300 tabular-nums">
-                {stats.pendingCount}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Gồm pending &amp; đang xem xét
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Đã xác minh</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-emerald-300 tabular-nums">
-                {stats.resolvedCount}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Đã đồng bộ vào Hustly Ask AI
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Thí sinh bị ảnh hưởng</span>
-                <Users className="h-4 w-4 text-blue-400" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">
-                {stats.affectedUsers}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Đếm theo người dùng duy nhất
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Tin nhắn đã gom nhóm</span>
-                <MessageSquare className="h-4 w-4 text-violet-400" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">
-                {stats.totalMessages}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
-                Tự động cập nhật mỗi 5 giây
-              </p>
-            </div>
-          </section>
-
+        <div className="space-y-4">
           {/* Filter & Search Bar */}
-          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 lg:flex-row lg:items-center lg:justify-between">
             {/* Status Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
               {[
@@ -325,13 +263,16 @@ export function OrganizerDashboard() {
                   type="button"
                   onClick={() => setStatusFilter(opt.value)}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60",
                     statusFilter === opt.value
                       ? "bg-white text-[#14161a]"
                       : "bg-white/[0.05] text-zinc-400 hover:bg-white/10 hover:text-white"
                   )}
                 >
                   {opt.label}
+                  {counts[opt.value] > 0 && (
+                    <span className="ml-1.5 tabular-nums opacity-70">{counts[opt.value]}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -390,8 +331,8 @@ export function OrganizerDashboard() {
                 Thử lại
               </button>
             </div>
-          ) : isLoading ? (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+          ) : isLoading || !mounted ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
               <div className="space-y-3">
                 {[1, 2, 3].map((k) => (
                   <div
@@ -460,9 +401,9 @@ export function OrganizerDashboard() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[390px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
               {/* Left List of Aggregated Issues */}
-              <div className="space-y-3 lg:sticky lg:top-[116px] lg:max-h-[calc(100dvh-140px)] lg:overflow-y-auto lg:pr-1">
+              <div className="space-y-2 lg:sticky lg:top-[116px] lg:max-h-[calc(100dvh-140px)] lg:overflow-y-auto lg:pr-1">
                 {filteredIssues.map((issue) => (
                   <IssueCard
                     key={issue.id}

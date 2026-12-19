@@ -123,9 +123,23 @@ NEXT_PUBLIC_USE_MOCKS=false
 ### Luồng demo chính
 1. Mở trang HACK@HUSTLY, vai **Participant B**, bấm nút tròn Hustly Ask, hỏi *"Em phải nộp những gì?"*. Bot báo xung đột A/B (2 file hay pitch deck). Bấm **Yêu cầu BTC xác minh**, trạng thái chuyển thành "Đã gửi".
 2. Vai **Participant A**, hỏi *"Vòng Build Phase cần nộp pitch deck hay chỉ cần Founder Memo và video?"*, bấm **Thêm câu hỏi của tôi vào nhóm & theo dõi**.
-3. Vai **Organizer**, mở **AI Inbox**: 1 việc, 2 người, 2 câu. Bấm **Đánh dấu đang xem xét**, sửa câu trả lời gợi ý, bấm **Xem trước & duyệt**.
+3. Vai **Organizer**, mở **AI Inbox**: 1 việc, 2 người, 2 câu. Đọc nguồn A/B (trích nguyên văn + ảnh cắt từ nguồn thật, bấm ảnh để phóng to), chọn một phương án, sửa bản nháp, bấm **Xem trước thông báo** rồi **Phê duyệt và công bố**.
 4. A và B mỗi người nhận 1 thông báo. Hỏi lại cùng ý sẽ nhận câu trả lời "Đã được BTC xác minh". Tab Rounds hiện khối "BTC (vai mô phỏng) đã chốt".
 5. Kiểm tra chống xác minh nhầm: hỏi *"Có được nộp lại hồ sơ để sửa link Drive sau khi đã nộp lần đầu không?"*. Kết quả không có dấu xanh.
+
+### Ảnh minh chứng trong AI Inbox
+
+Trích dẫn và ảnh được tạo **offline** bằng `tools/evidence` (pdf.js + Chrome headless), không render lúc chạy server:
+
+```bash
+cd tools/evidence && npm install
+node build-evidence.mjs hack_hustly.spec.json --doc booklet_final=<đường dẫn Booklet Final.pdf>
+```
+
+- Kết quả: ảnh PNG trong `frontend/public/evidence/hack/`, danh mục `backend/data/evidence/hack_hustly.json` (trang, trích nguyên văn, vùng tô sáng, sha256 tài liệu). Mục không đổi sẽ được bỏ qua.
+- **Không commit file PDF** (trang 12 có tài khoản demo). Script đối chiếu sha256 với `hack_final_manual.json`.
+- Backend kiểm tra lại khi khởi động: nội dung web đổi hoặc sha256 tài liệu khác thì ảnh bị gắn `stale`; nguồn chưa có tài liệu gốc (Booklet 16/12) hiện trạng thái "chưa có ảnh".
+- API mới cho Organizer: `Source.evidence[]`, `Source.excerpt_kind`, `Issue.decision_options[]`, `Issue.decision_basis_ids`, `Issue.activity[]`; `POST /issues/{id}/resolve` nhận `option_id` (một id trong `decision_options` hoặc `custom`, sai sẽ trả 422).
 
 ## 5. Kiểm thử
 

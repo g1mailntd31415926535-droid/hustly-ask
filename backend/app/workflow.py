@@ -11,6 +11,9 @@ ORGANIZER_LABEL = "BTC (vai mô phỏng)"
 # Events whose organizer handles Hustly Ask in this demo. Others: never claim "sent".
 CONNECTED = set(filter(None, os.getenv("CONNECTED_COMPETITIONS", HACK).split(",")))
 NO_OPEN = " Chưa có yêu cầu xác minh đang mở cho câu hỏi này."
+# source id -> (excerpt kind, prepared evidence items); filled at startup from the catalog.
+SOURCES = {}
+CUSTOM = "custom"
 
 
 def fail(status, code, msg):
@@ -49,10 +52,43 @@ def get_issue(c, sess, u, id):
     return r
 
 
+def enrich(src):
+    kind, media = SOURCES.get(src["id"], (None, []))
+    excerpt = src.get("excerpt") or ""
+    if kind is None and excerpt.startswith("[Dữ kiện đối chiếu thủ công"):
+        kind = "summary"
+    return dict(src, excerpt_kind=kind or "source_text", evidence=media)
+
+
+ACTIONS = {
+    "created": "Tạo yêu cầu từ câu hỏi của thí sinh",
+    "question_added": "Gom thêm một câu hỏi vào nhóm",
+    "follow": "Thêm người theo dõi",
+    "under_review": "BTC chuyển sang Đang xem xét",
+    "resolved": "BTC phê duyệt và công bố",
+    "rejected": "BTC từ chối yêu cầu",
+}
+
+
+def activity(c, sess, id):
+    rows = c.execute(
+        d.sa.select(d.audit).where(d.audit.c.entity == id, d.audit.c.session_id == sess)
+    ).mappings().all()
+    out = []
+    for x in sorted(rows, key=lambda x: x["created_at"]):
+        if x["action"] not in ACTIONS:
+            continue
+        who = "BTC" if x["user_id"] == "organizer" else "Thí sinh"
+        out.append(dict(action=x["action"], label=ACTIONS[x["action"]], actor=who, at=x["created_at"]))
+    return out
+
+
 def view(c, r, u):
     qs = d.rows(c, d.questions, issue_id=r["id"])
     fs = d.rows(c, d.followers, issue_id=r["id"])
     scope, label = scope_of(r["topic"])
+    staff = u == "organizer"
+    off = d.one(c, d.official, issue_id=r["id"]) if staff else None
     return dict(
         id=r["id"],
         competition_id=r["competition_id"],
@@ -70,8 +106,11 @@ def view(c, r, u):
         related_questions=[redact(q["question"]) for q in qs]
         if u == "organizer"
         else [],
-        sources=r["evidence"],
+        sources=[enrich(x) for x in r["evidence"]],
         suggested_answer=r["suggestion"] if u == "organizer" else None,
+        decision_options=(r.get("options") or []) if staff else [],
+        decision_basis_ids=(off["source_ids"] if off else []),
+        activity=activity(c, r["session_id"], r["id"]) if staff else [],
         official_answer=r["decision"],
         scope=r.get("scope") or scope,
         scope_label=r.get("scope_label") or label,
@@ -287,6 +326,113 @@ def brief(p, b):
     return "Thí sinh muốn BTC xác nhận lại: %s." % label
 
 
+def _plain(label):
+    """'Hồ sơ cần nộp (Build Phase)' -> 'hồ sơ cần nộp'."""
+    base = (label or "").split(" (")[0].strip()
+    return base[:1].lower() + base[1:]
+
+
+def _value(v):
+    try:
+        return show(v)
+    except (ValueError, TypeError):
+        return str(v)
+
+
+def _name(s):
+    """How a source is called in an organizer report."""
+    head = s["title"].split(" • ")[0]
+    return {
+        "round_description": "Mô tả vòng " + head + " trên Hustly",
+        "settings": "Cấu hình vòng " + head + " trên Hustly",
+        "round": "Lịch vòng " + head + " trên Hustly",
+        "rule": "Thể lệ vòng " + head + " trên Hustly",
+        "metadata": s["title"] + " (trang cuộc thi)",
+        "update": "Thông báo “" + s["title"] + "”",
+    }.get(s["type"], s["title"].replace(" • ", " (", 1) + ")" if " • " in s["title"] else s["title"])
+
+
+QUESTION = {
+    "format": "Hồ sơ nộp bài{where} gồm những gì?",
+    "due": "Hạn nộp bài áp dụng{where} là mốc nào?",
+    "registration": "Hạn đăng ký áp dụng{where} là mốc nào?",
+    "team": "Quy mô đội hợp lệ{where} là bao nhiêu người?",
+    "video": "Thời lượng video tối đa{where} là bao nhiêu?",
+}
+
+
+def organizer_report(p, b, label, prompt):
+    """What the organizer reads first: neutral, no greeting, no advice to the
+    participant, no guess about which source is right, only this scope's sources.
+    Options are built from the values the sources actually state; drafts are only
+    shown after the organizer picks one."""
+    k = p["k"]
+    topic, _, rnd = k.partition(":")
+    round_name = b.scopes.get(rnd) if rnd else None
+    where = " vòng " + round_name if round_name else ""
+    plain = _plain(label) if label else ""
+    who = "Ban Tổ chức " + b.item["name"]
+    groups = {}
+    for s in p["refs"]:
+        if s.get("value"):
+            g = groups.setdefault(norm(str(s["value"])), dict(value=_value(s["value"]), refs=[]))
+            if s["id"] not in [x["id"] for x in g["refs"]]:
+                g["refs"].append(s)
+    groups = list(groups.values())
+    question = QUESTION.get(topic, (plain[:1].upper() + plain[1:] if plain else "Câu trả lời") + "{where} là gì?")
+    question = question.format(where=where)
+    options = []
+
+    def option(i, g, others):
+        names = ", ".join(_name(x) for x in g["refs"])
+        draft = "%s xác nhận %s%s: %s." % (who, plain or "nội dung", where, g["value"])
+        if others:
+            draft += " " + "; ".join(
+                "Nội dung “%s” trong %s không áp dụng%s" % (o["value"], ", ".join(_name(x) for x in o["refs"]), " cho" + where if where else "")
+                for o in others
+            ) + "."
+        return dict(
+            id="opt-%d" % (i + 1),
+            label=g["value"],
+            detail="Theo " + names,
+            source_ids=[x["id"] for x in g["refs"]],
+            draft=draft,
+        )
+
+    if p["kind"] == "conflict" and len(groups) > 1:
+        title = "Mâu thuẫn %s%s" % (plain or "thông tin", " tại" + where if where else " giữa các nguồn")
+        said = [
+            "%s ghi “%s”" % (" và ".join(_name(x) for x in g["refs"]), g["value"]) for g in groups
+        ]
+        summary = (
+            (", trong khi ".join(said) if len(said) == 2 else "; ".join(said))
+            + ". Thí sinh chưa xác định được %s nào đang áp dụng%s." % (plain or "thông tin", " cho" + where if where else "")
+        )
+        for i, g in enumerate(groups):
+            options.append(option(i, g, [o for o in groups if o is not g]))
+    elif p["kind"] == "insufficient_information" or not p["refs"]:
+        title = (plain[:1].upper() + plain[1:] + " · cần BTC trả lời" + (" ·" + where if where else "")) if plain else "Câu hỏi chưa có trong tài liệu"
+        if p["refs"]:
+            s0 = p["refs"][0]
+            stated = groups[0]["value"] if groups else (s0.get("excerpt") or "")[:160]
+            summary = (
+                "%s chỉ ghi “%s”. Chưa có nguồn nào trả lời phần còn lại của câu hỏi; cần BTC trả lời trực tiếp."
+                % (_name(s0), stated)
+            )
+        else:
+            summary = "Dữ liệu hiện có chưa có thông tin trả lời câu hỏi này. Cần BTC trả lời trực tiếp."
+        question = "Trả lời câu hỏi: “%s”" % redact(prompt)[:160]
+    else:
+        title = "Đề nghị xác nhận lại %s%s" % (plain or "thông tin", where)
+        s0 = p["refs"][0]
+        stated = groups[0]["value"] if groups else (s0.get("excerpt") or "")[:160]
+        summary = "%s ghi “%s”. Thí sinh vẫn đề nghị BTC xác nhận lại thông tin này." % (_name(s0), stated)
+        if groups:
+            options.append(option(0, groups[0], []))
+    options.append(dict(id=CUSTOM, label="Phương án khác", detail="BTC tự nhập kết luận", source_ids=[], draft=""))
+    return dict(title=title, summary=summary, question=question, options=options)
+
+
 def suggest(p):
     if p["kind"] == "answered":
         return p["ans"]
@@ -337,9 +483,7 @@ def report(c, sess, catalog, u, mid):
             d.edit(c, d.issues, prev["id"], active_key=None)
         topic = k.split(":")[0]
         scope, label = scope_of(k, b)
-        title = TITLES.get(topic, prompt[:160])
-        if ":" in k and topic != "other":
-            title += " · " + b.scopes.get(k.split(":", 1)[1], "")
+        rep = organizer_report(p, b, label, prompt)
         pri = (
             "critical"
             if topic in ["due", "registration"]
@@ -356,10 +500,9 @@ def report(c, sess, catalog, u, mid):
             version=v,
             status="pending",
             active_key=key,
-            title=title,
-            summary=p["ans"].replace(NO_OPEN, "")
-            if topic != "other"
-            else "Chưa có dữ liệu xác minh. " + redact(prompt)[:150],
+            title=rep["title"][:200],
+            summary=rep["summary"],
+            options=rep["options"],
             priority=pri,
             evidence=p["refs"],
             suggestion=suggest(p),
@@ -369,7 +512,7 @@ def report(c, sess, catalog, u, mid):
             resolved_at=None,
             scope=scope or "other",
             scope_label=label or redact(prompt)[:120],
-            brief=brief(dict(p, label=label or "câu hỏi chưa phân loại"), b),
+            brief=rep["question"],
         )
         d.log(c, u, "created", r["id"], sess)
     d.add(
@@ -390,7 +533,7 @@ def report(c, sess, catalog, u, mid):
 DRAFT_PREFIX = "Nháp để BTC chọn một và sửa trước khi duyệt: "
 
 
-def close(c, sess, catalog, u, id, decision, source_ids, reject=False):
+def close(c, sess, catalog, u, id, decision, source_ids, reject=False, option_id=None):
     organizer(u)
     r = get_issue(c, sess, u, id)
     target = "rejected" if reject else "resolved"
@@ -403,6 +546,10 @@ def close(c, sess, catalog, u, id, decision, source_ids, reject=False):
         fail(409, "outdated", "Nguồn đã thay đổi. Cần tạo yêu cầu mới.")
     if set(source_ids) - {s["id"] for s in r["evidence"]}:
         fail(422, "invalid_source", "Nguồn không thuộc yêu cầu này.")
+    if option_id is not None and not reject:
+        # A structured choice must be one this issue actually offered.
+        if option_id not in {o["id"] for o in (r.get("options") or [])} | {CUSTOM}:
+            fail(422, "invalid_option", "Phương án không thuộc yêu cầu này.")
     if not reject and (decision or "").strip().startswith(DRAFT_PREFIX.strip()[:20]):
         fail(
             422,
@@ -452,7 +599,7 @@ def close(c, sess, catalog, u, id, decision, source_ids, reject=False):
         )
         if f["conversation_id"]:
             d.edit(c, d.conv, f["conversation_id"], updated_at=t)
-    d.log(c, u, target, id, sess, source_ids=source_ids)
+    d.log(c, u, target, id, sess, source_ids=source_ids, option_id=option_id)
     return view(c, d.one(c, d.issues, id=id), u)
 
 
