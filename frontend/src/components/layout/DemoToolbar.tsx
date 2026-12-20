@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   FlaskConical,
@@ -37,6 +37,8 @@ export function DemoToolbar() {
   const setDemoUser = useDemoStore((s) => s.setDemoUser);
   const account = useDemoStore((s) => s.account);
   const signOut = useDemoStore((s) => s.signOut);
+  const signIn = useDemoStore((s) => s.signIn);
+  const pathname = usePathname();
   const sessionId = useSessionStore((s) => s.sessionId);
   const setSessionId = useSessionStore((s) => s.setSessionId);
   const forgetSession = useAssistantStore((s) => s.forgetSession);
@@ -60,6 +62,24 @@ export function DemoToolbar() {
       tone: "info",
       title: `Đang dùng vai trò: ${DEMO_USERS[role].label}`,
       description: DEMO_USERS[role].description,
+    });
+  };
+
+  // One switch for the whole demo: participant A, participant B or the organizer.
+  const switchAccount = async (r: DemoUserRole) => {
+    if (r === demoUser) return;
+    await qc.cancelQueries();
+    if (r === "organizer") {
+      signIn({ email: "btc@gmail.com", role: "organizer", display_name: "Ban tổ chức" });
+    } else {
+      signIn({ email: "thisinh@gmail.com", role: "participant_a", display_name: "Thí sinh" });
+      if (r === "participant_b") setDemoUser("participant_b");
+      if (pathname.startsWith("/organizer")) router.replace("/");
+    }
+    pushToast({
+      tone: "info",
+      title: `Đang dùng vai trò: ${DEMO_USERS[r].label}`,
+      description: DEMO_USERS[r].description,
     });
   };
 
@@ -169,30 +189,31 @@ export function DemoToolbar() {
               )}
               <span className="font-semibold text-zinc-100">{account.display_name}</span>
               <span className="hidden text-zinc-500 sm:inline">{account.email}</span>
-              {account.role !== "organizer" && (
-                // A second simulated participant in the same demo run, to show
-                // two different people joining one verification request.
+              {(
+                // Participant A, participant B (same demo run) or the organizer.
                 <span
                   role="radiogroup"
-                  aria-label="Thí sinh mô phỏng"
+                  aria-label="Chuyển vai trò demo"
                   className="ml-1 inline-flex items-center rounded-full bg-black/30 p-0.5"
                 >
-                  {(["participant_a", "participant_b"] as const).map((r) => (
+                  {(["participant_a", "participant_b", "organizer"] as const).map((r) => (
                     <button
                       key={r}
                       type="button"
                       role="radio"
                       aria-checked={demoUser === r}
                       title={DEMO_USERS[r].description}
-                      onClick={() => void handleSwitchRole(r)}
+                      onClick={() => void switchAccount(r)}
                       className={cn(
                         "rounded-full px-2 py-0.5 font-semibold transition-colors",
                         demoUser === r
-                          ? "bg-violet-500/30 text-violet-100"
+                          ? r === "organizer"
+                            ? "bg-amber-500/30 text-amber-100"
+                            : "bg-violet-500/30 text-violet-100"
                           : "text-zinc-400 hover:text-white"
                       )}
                     >
-                      {r === "participant_a" ? "A" : "B"}
+                      {r === "participant_a" ? "A" : r === "participant_b" ? "B" : "BTC"}
                     </button>
                   ))}
                 </span>
